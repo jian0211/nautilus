@@ -87,7 +87,7 @@
 
 - **수행일**: 2026-11-25
 - **범위**: 단일 최소 `LlmAgent` 작성, TypeScript 타입체크, `adk run` 호출 검증, `adk web` 서버 기동 확인 (Google Search Grounding 및 다중 턴 워크플로 제외)
-- **상태**: 부분 완료 (코드·컴파일·API 키 인증·ADK Web 기동 모두 검증 완료 / **실제 Gemini 응답 1건은 AI Studio Prepay 지갑 활성화 후 재확인 필요**)
+- **상태**: **완료 (PASS)** — AI Studio Prepay 지갑 활성화(800 JPY 선불 충전) 후 ADK Web(`/run`)에서 실제 Gemini 응답 수신 검증 완료
 
 ### 1. 구현 및 스크립트 구성
 
@@ -104,17 +104,21 @@
 |---|---|---|
 | **TypeScript 타입체크 (`npm run typecheck`)** | **PASS** | `tsc --noEmit` 오류 없음 |
 | **TS 컴파일/번들링 (`esbuild`)** | **PASS** | TS-1에서 경고됐던 npm `allowScripts` 차단에도 불구하고 `adk run` / `adk web`의 기본 `--compile --bundle`이 정상 동작함 |
-| **`.env` 자동 로드 & `AQ.` 키 인증** | **PASS** | `adk-devtools`가 프로젝트 루트 `.env`를 자동 탐색(`walkToRootUntilFound`)하여 `GEMINI_API` 백엔드(`gemini-flash-latest`)로 요청 전송 확인 (401/403 인증 오류 없음) |
+| **`.env` 자동 로드 & `AQ.` 키 인증** | **PASS** | `adk-devtools`가 프로젝트 루트 `.env`를 자동 탐색(`walkToRootUntilFound`)하여 `GEMINI_API` 백엔드(`gemini-flash-latest`)로 요청 전송 확인 |
 | **ADK Web 서버 기동 (`npm run adk:web`)** | **PASS** | `http://localhost:8000` 기동 완료. `GET /list-apps` → `["sonar_spike"]`, `HEAD /dev-ui/` → `HTTP 200 OK` 확인 |
-| **실제 Gemini LLM 응답 수신** | **BLOCKED (HTTP 402)** | `402: Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing.` |
+| **실제 Gemini LLM 응답 수신** | **PASS** | 초기 Prepay 잔액 \$0 상태에서 HTTP 402 확인 → 사용자 Prepay 활성화(800 JPY) 후 ADK Web `POST /run`으로 TC-001 가상 입력 전송 시 정상 응답 수신 (`finishReason: STOP`, `serviceTier: standard`, `promptTokens: 161`, `thoughtsTokens: 384`, `outputTokens: 49`, `totalTokens: 594`) |
 
-### 3. 발견한 제한사항 및 해결 조건
+### 3. 발견한 제한사항 및 설계 메모
 
-1. **Gemini API Prepay 지갑 활성화 조건 (HTTP 402 블로커)**:
+1. **Gemini API Prepay 지갑 활성화 조건 (해결 완료)**:
    - Google AI Pro 구독의 월 \$10 Developer Program 크레딧이 Cloud Billing에 연결되어 있더라도, **AI Studio Prepay 지갑 잔액이 \$0이면 크레딧이 적용되지 않고 HTTP 402(`Your prepayment credits are depleted`)가 반환됨**.
-   - **해결 방법**: Google AI Studio (`https://ai.studio/projects` → Billing → `Buy credits`)에서 최소 선불(\$5)을 1회 충전해 Prepay 지갑을 양수(`> $0`) 상태로 활성화해야 함. 활성화 이후에는 **월 \$10 Google Developer Program 크레딧이 선불 잔액보다 먼저 소진**됨.
-   - 주의: HTTP 402는 일시적 속도 제한(429)이 아니라 과금 중단 신호이므로, 향후 에이전트 코드에서 402 응답은 재시도하지 않고 즉시 사용자에게 안내해야 함.
-2. **`adk run` 비대화형 파이프(EOF) 종료 이슈**:
+   - 최소 선불 충전(800 JPY)으로 Prepay 지갑을 활성화하자 즉시 정상 응답(`serviceTier: standard`) 확인. 활성화 이후에는 월 \$10 Developer Program 크레딧이 선불 잔액보다 먼저 소진됨.
+2. **모델 폴백 및 개인정보 보호 원칙**:
+   - **429(속도 제한) / 503(과부하)**: 동일 유료 프로젝트 키 내에서 하위/저비용 모델(`gemini-2.5-flash-lite` 등)로 자동 폴백 가능 (유료 데이터 보호 약관 유지).
+   - **402(선불 잔액 소진)**: 무료 티어(Unpaid)는 프롬프트가 모델 개선·사람 검토 대상이 되므로 **자동 무료 티어 전환 금지**. 402 시 재시도하지 않고 즉시 중단·안내하며, 무료 티어 키 전환은 비민감 테스트 용도로 사용자 명시적 동의 시에만 허용.
+3. **Thinking 토큰 관찰**:
+   - `gemini-flash-latest`는 기본 설정에서 thinking 토큰(`thoughtsTokenCount: 384`)을 사용하며 응답에 `thoughtSignature`가 포함됨. 향후 비용·지연 최적화가 필요할 경우 `thinkingConfig` 조절 검토 가능.
+4. **`adk run` 비대화형 파이프(EOF) 종료 이슈**:
    - `adk run`에 파이프로 입력을 주입해 stdin이 닫히면 에러 처리 직후 `ERR_USE_AFTER_CLOSE: readline was closed` 예외가 발생함.
-   - 따라서 TS-5 자동 테스트·평가는 `adk run` 파이프 방식 대신 ADK `Runner` 직접 호출, `adk api_server` HTTP 호출, 또는 `adk eval`을 사용해야 함.
+   - 따라서 TS-5 자동 테스트·평가는 `adk run` 파이프 방식 대신 ADK `Runner` 직접 호출, `adk api_server`/`adk web` HTTP 호출, 또는 `adk eval`을 사용해야 함.
 
