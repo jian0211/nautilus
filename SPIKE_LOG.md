@@ -122,3 +122,40 @@
    - `adk run`에 파이프로 입력을 주입해 stdin이 닫히면 에러 처리 직후 `ERR_USE_AFTER_CLOSE: readline was closed` 예외가 발생함.
    - 따라서 TS-5 자동 테스트·평가는 `adk run` 파이프 방식 대신 ADK `Runner` 직접 호출, `adk api_server`/`adk web` HTTP 호출, 또는 `adk eval`을 사용해야 함.
 
+---
+
+## [TS-3] Google Search Grounding 및 출처 추출·추적 검증
+
+- **수행일**: 2026-11-25
+- **범위**: `GOOGLE_SEARCH` 내장 도구 연동, `groundingMetadata` 코드 추출(`S3`), 근거 부족(`EC-004`) 처리(`B4`), `GOOGLE_SEARCH` + 커스텀 `FunctionTool` 혼합 제약 및 `AgentTool` 우회 패턴 검증 (다중 턴 워크플로·상태 전환 설계는 TS-4 범위)
+- **상태**: **완료 (PASS)**
+
+### 1. 구현 파일
+
+- [`src/utils/grounding.ts`](src/utils/grounding.ts): `extractGroundingSources()` (출처 없을 때 URL 조작 없이 `status: 'unverified'` 반환), `deduplicateGroundingSources()` (URI 중복 제거)
+- [`src/agents/sonar_search_spike/agent.ts`](src/agents/sonar_search_spike/agent.ts): `GOOGLE_SEARCH` + `afterModelCallback`으로 세션 상태(`ts3_grounding_records`)에 출처 자동 누적하는 스파이크 에이전트 (`adk web` `/list-apps`에 `sonar_search_spike` 노출 확인)
+- [`src/spikes/ts3_verify_grounding.ts`](src/spikes/ts3_verify_grounding.ts): `InMemoryRunner` 기반 TS-3 검증 스크립트 (`npm run spike:ts3`)
+
+### 2. 검증 결과
+
+| 검증 케이스 | 결과 | 핵심 확인 내용 |
+|---|---|---|
+| **Case 1: 정상 외부 지식 검색 (`TC-001` 유형)** | **PASS** | `webSearchQueries`(2건), `groundingChunks[].web`(3건: `github.com`, `googleblog.com` 등), `groundingSupports`(문장 구간 ↔ `sourceIndices` 매핑 7건), `searchEntryPoint` 모두 정상 추출. `event.groundingMetadata`와 `afterModelCallback`의 `response.groundingMetadata` 모두 동일하게 수신됨. |
+| **Case 2: 근거 부족 / 가상의 개념 (`EC-004` 유형)** | **PASS** | 존재하지 않는 프레임워크 질의 시 에이전트가 공식 정보 미확인을 명시하고 URL을 조작하지 않음. `extractGroundingSources()`가 `hasGrounding: false`, `status: 'unverified'`, `sources: []`를 세션 상태에 기록함. |
+| **Case 3A: `GOOGLE_SEARCH` + `FunctionTool` 직접 혼합** | **제한 확인 (HTTP 400)** | 동일 `LlmAgent`에 직접 혼합 시 예외(throw) 대신 ADK `Event.errorCode: "400"` 반환: `"Please enable tool_config.include_server_side_tool_invocations to use Built-in tools with Function calling."` |
+| **Case 3B: `AgentTool(searchSubAgent)` + `FunctionTool` 조합** | **PASS (권장 아키텍처 확인)** | `GOOGLE_SEARCH` 전용 서브 에이전트를 `AgentTool`로 감싸면 부모 에이전트에서 커스텀 `FunctionTool`과 문제없이 병행 실행됨. 특히 서브 에이전트의 `afterModelCallback`이 기록한 `ts3_grounding_records` `stateDelta`가 **부모 세션 상태로 자동 전파**됨 (`adk.dev`, `github.com` 등 6개 출처 + 11개 `supports` 보존 확인). |
+
+### 3. 발견한 제한사항 및 MVP 설계 반영 사항
+
+1. **출처 URL 형식 및 중복 처리**:
+   - `groundingChunks[].web.uri`는 최종 목적지 URL이 아니라 Google의 **Grounding Redirect URL**(`https://vertexaisearch.cloud.google.com/grounding-api-redirect/...`)이며, `title`에는 주로 도메인(`adk.dev`, `github.com` 등)이 담김.
+   - 동일 URI가 `groundingChunks` 배열에 중복 등장할 수 있음(Case 1에서 index 0·1 동일) → Exploration Card `References` 출력 시 `deduplicateGroundingSources()`로 중복 제거하되, Gemini API Grounding 약관상 redirect URI 원형은 변형하지 않고 보존한다.
+2. **ADK 에러 이벤트 체크 필수**:
+   - Gemini API 400/402 등의 모델 오류는 `runner.runAsync()`에서 JS 예외로 throw되지 않고 `Event.errorCode` / `Event.errorMessage` 필드로 전달됨. 모든 러너 호출부에서 `event.errorCode` 검사가 필수.
+3. **S3 출처 추적 아키텍처 확정 방향 (LLM URL 환각 원천 차단)**:
+   - Sonar MVP에서 외부 검색은 전용 `web_researcher` 서브 에이전트(`GOOGLE_SEARCH` 단독) + `AgentTool` 패턴으로 분리하고, `afterModelCallback`이 코드 레벨에서 실제 `groundingMetadata`를 세션 상태에 자동 기록한다.
+   - 이를 통해 LLM이 URL을 직접 타이핑하다 발생하는 출처 조작(`B4` 치명적 위반)을 구조적으로 방지하고, 카드 `References`와의 100% 추적 가능성(`S3`)을 확보할 수 있다.
+4. **개인정보 검색 분리 유지**:
+   - TS-1 확인 사항(Grounding 30일 보관 예외)에 따라, `web_researcher` 호출 인자에는 사용자의 민감한 개인 경험이 아니라 중립적인 주제·개념 키워드만 전달하도록 설계한다.
+
+

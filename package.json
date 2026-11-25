@@ -10,7 +10,9 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "typecheck": "tsc --noEmit",
     "adk:run": "adk run src/agents/sonar_spike/agent.ts",
-    "adk:web": "adk web src/agents"
+    "adk:web": "adk web src/agents",
+    "build": "tsc",
+    "spike:ts3": "npm run build && node --env-file=.env dist/spikes/ts3_verify_grounding.js"
   },
   "repository": {
     "type": "git",
