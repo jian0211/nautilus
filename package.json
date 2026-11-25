@@ -7,7 +7,10 @@
     "doc": "docs"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "typecheck": "tsc --noEmit",
+    "adk:run": "adk run src/agents/sonar_spike/agent.ts",
+    "adk:web": "adk web src/agents"
   },
   "repository": {
     "type": "git",
