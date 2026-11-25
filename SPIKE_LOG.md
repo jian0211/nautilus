@@ -225,6 +225,50 @@
 - **`V1~V4` (사용자 가치)**: AI Judge와 엄격히 분리해 실제 사용자가 직접 기록.
 - **부가 확인 (TS-6 선행 검증)**: `@google/adk@2.5.0`의 `LlmAgent` + Zod v4 `outputSchema`가 중첩 객체/배열/enum 한국어 JSON을 안정적으로 생성·파싱함을 확인.
 
+---
+
+## [TS-6] 구조화 결과 및 Exploration Card Markdown 출력·저장 검증
+
+- **수행일**: 2026-11-25
+- **범위**: 단일 Zod 데이터(`ExplorationCardSchema`)로부터 사용자용 요약 + 8개 필수 상세 섹션 Markdown 렌더링(`S4`), 대화 원문 로그와 분리된 `.md` 파일 저장, `EC-003`(인식 변화 없음) / `EC-004`(외부 출처 없음) / `EC-001`(중단 차단) 처리 및 `S1~S4` 통합 자동 테스트 확장
+- **상태**: **완료 (PASS)**
+
+### 1. 구현 파일
+
+- [`src/card/exploration_card.ts`](src/card/exploration_card.ts): `ExplorationCardSchema` (Zod v4, 정량 점수 필드 배제), `buildExplorationCardFromState()` (세션 상태 + TS-3 Grounding에서 결정론적 생성), `renderExplorationCardMarkdown()` (단일 데이터 → `Summary` + 8개 필수 섹션), `saveExplorationCardMarkdown()` (경로 탈출 방지 및 `cards/` 분리 저장)
+- [`src/spikes/ts6_verify_card.ts`](src/spikes/ts6_verify_card.ts): 단일 데이터 렌더링·저장 + ADK `FunctionTool(save_exploration_card)` 통합 검증 (`npm run spike:ts6`)
+- [`src/tests/system_behavior.test.ts`](src/tests/system_behavior.test.ts): `S4` 단위 테스트 4건 추가 (전체 `S1~S4` 12/12 PASS)
+
+### 2. 검증 결과
+
+| 검증 항목 | 결과 | 핵심 확인 내용 |
+|---|---|---|
+| **시스템 동작 `S1~S4` 자동 테스트 (`npm test`)** | **PASS (12/12, 370ms)** | `S1`(4건)·`S2`(2건)·`S3`(2건)·`S4`(4건) 전 항목 통과. 8개 필수 섹션, `Summary`↔상세 일관성, `EC-003`/`EC-004` 정상 기록, `EC-001`/미확인 상태 카드 생성 차단, 원문 로그 및 정량 점수 미포함, `.md` 분리 저장 검증 완료. |
+| **단일 데이터 기반 Markdown 렌더링 (Part A)** | **PASS** | `SonarSessionState` + `ExtractedGrounding[]`에서 코드로 직접 카드를 구성해 LLM 재서술·출처 변조 가능성을 원천 차단. `미확인` 항목이 자동으로 `7. Remaining Questions`에 수집됨. |
+| **ADK `FunctionTool` 파일 저장 연동 (Part B)** | **PASS** | `InMemoryRunner` 세션 상태에서 `save_exploration_card` 도구를 호출해 실제 `.md` 파일 생성·저장 확인. |
+
+### 3. TS-6에서 발견한 주의사항 (4단계 MVP 반영)
+
+- **도구 반환값의 원문 요약 포함 필수 (`S4` 일관성 강화)**:
+  - Part B에서 `save_exploration_card` 반환값에 `originalWish`와 `rationale`을 포함하지 않자, 에이전트가 최종 채팅 요약에서 소망·이유 문구를 임의로 의역해 출력함.
+  - 따라서 4단계 MVP에서는 `preview_exploration_card` / `save_exploration_card` 도구가 **단일 카드 데이터에서 생성한 정확한 `summary`(또는 전체 Markdown)**를 반환하고, 에이전트가 해당 요약을 변형 없이 그대로 보여주도록 설계한다.
+
+---
+
+## 3단계 Technical Spike (TS-1 ~ TS-6) 종합 결론
+
+| 단위 | 핵심 검증 대상 | 상태 | MVP 확정 설계 |
+|---|---|---|---|
+| **TS-1** | 런타임·보안·과금·데이터 정책 | **완료** | Node `v24.22.3`, `@google/adk@2.5.0`, `package.json` 스크립트 실행, 유료 티어 + AI Studio 로깅 비활성화 |
+| **TS-2** | 최소 에이전트 + ADK Web 기동 | **완료** | `gemini-flash-latest`, Prepay 지갑 활성화 확인, 429/503 유료 내 폴백 / 402 자동 무료 전환 금지 |
+| **TS-3** | Google Search Grounding + 출처 추적 | **완료** | `AgentTool(web_researcher)` + `afterModelCallback` `stateDelta` 자동 전파, redirect URI 원형 보존 |
+| **TS-4** | 다중 턴 상태·반복·재진입·중단 | **완료** | 단일 Stateful `LlmAgent` + `InstructionProvider` + 코드 가드 상태 머신 (`SequentialAgent` 기각) |
+| **TS-5** | 평가 실행(EDD) | **완료** | `S1~S4`: Node `node:test` (`npm test`) / `B1~B4`: 커스텀 Zod AI Judge (`adk eval` CLI/한국어 버그 우회) |
+| **TS-6** | Exploration Card 구조화·Markdown 저장 | **완료** | 단일 Zod `ExplorationCardSchema` → 결정론적 요약+8개 섹션 Markdown 렌더링 및 `cards/` 분리 저장 |
+
+> **다음 단계**: 3단계 Technical Spike 종료. 사용자 GO 승인 시 **4단계(Sonar MVP 최소 구현: 맥락 이해 → 검색/탐색 → 방향 선택 → 사용자 확인/수정 → Markdown 카드 저장 단일 세션 통합)** 착수.
+
+
 
 
 
