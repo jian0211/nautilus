@@ -12,7 +12,8 @@
     "adk:run": "adk run src/agents/sonar_spike/agent.ts",
     "adk:web": "adk web src/agents",
     "build": "tsc",
-    "spike:ts3": "npm run build && node --env-file=.env dist/spikes/ts3_verify_grounding.js"
+    "spike:ts3": "npm run build && node --env-file=.env dist/spikes/ts3_verify_grounding.js",
+    "spike:ts4": "npm run build && node --env-file=.env dist/spikes/ts4_verify_workflow.js"
   },
   "repository": {
     "type": "git",

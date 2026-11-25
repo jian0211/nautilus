@@ -158,4 +158,40 @@
 4. **개인정보 검색 분리 유지**:
    - TS-1 확인 사항(Grounding 30일 보관 예외)에 따라, `web_researcher` 호출 인자에는 사용자의 민감한 개인 경험이 아니라 중립적인 주제·개념 키워드만 전달하도록 설계한다.
 
+---
+
+## [TS-4] 다중 턴 상태 관리 · 탐색 반복 및 재진입 워크플로 검증
+
+- **수행일**: 2026-11-25
+- **범위**: `SequentialAgent` 2단계 실험(`ROADMAP.md` 필수 항목), 4가지 상태(`Context`, `Exploration Map`, `Insights`, `Direction`) 다중 턴 갱신 및 탐색 전후 보존(`S2`), 탐색 반복·재진입(`EC-002`)·사용자 중단(`EC-001`) 코드 가드(`S1`) 검증, ADK 2.0 `Workflow` 대비 MVP 아키텍처 확정
+- **상태**: **완료 (PASS)**
+
+### 1. 구현 파일
+
+- [`src/spikes/ts4_state_machine.ts`](src/spikes/ts4_state_machine.ts): 허용 전환 테이블(`ALLOWED_PHASE_TRANSITIONS`), `transitionSonarPhase()` (`S1` 가드), `upsertExplorationMapItem()` (`beforeKnowledgeLevel` 덮어쓰기 방지 — `S2`), 정량 점수 필드 배제 스키마
+- [`src/agents/sonar_state_spike/agent.ts`](src/agents/sonar_state_spike/agent.ts): `InstructionProvider` + 5개 상태 머신 `FunctionTool`을 결합한 단일 Stateful 오케스트레이터 (`adk web` `/list-apps`에 `sonar_state_spike` 노출 확인)
+- [`src/spikes/ts4_verify_workflow.ts`](src/spikes/ts4_verify_workflow.ts): 4종 비교·실증 스크립트 (`npm run spike:ts4`)
+
+### 2. 검증 결과
+
+| 실험 | 결과 | 핵심 확인 내용 |
+|---|---|---|
+| **Experiment A: `SequentialAgent` 2단계 실험** | **부적합 확인** | 1) `@google/adk@2.5.0`에서 이미 **`@deprecated`** 경고 출력 (`Workflow`로 대체 예정).<br>2) Turn 1·Turn 2 모두 사용자 응답 대기 없이 `seq_context_stage → seq_explore_stage`를 매 턴 처음부터 연쇄 실행함.<br>3) 탐색 내부 반복(`Exploration ⇄ Exploration`), 재진입(`Direction → Exploration`), 중단(`EC-001`) 불가. |
+| **Experiment B: Stateful `LlmAgent` 5턴 다중 턴 + `EC-002`** | **PASS** | • 단계 이력: `context_understanding → exploration → direction_selection → exploration(재진입) → direction_selection → card_ready`<br>• **탐색 전후 보존(`S2`)**: `"에이전트 평가"` 개념을 Turn 4에서 `vague`로 수정해도 `beforeKnowledgeLevel: "unknown_before"`가 덮어쓰이지 않고 `afterKnowledgeLevel: "vague"`, `evidenceType: "user_confirmed"`로 정확히 보존됨.<br>• **코드 가드 자기교정(`S1`)**: Turn 5에서 LLM이 `exploration → card_ready` 직행을 시도하자 코드 가드가 거부했고, LLM이 스스로 `direction_selection → card_ready` 합법 경로를 밟아 통과함. |
+| **Experiment C: `EC-001` 사용자 중단** | **PASS** | Turn 2 중단 요청 시 즉시 `transition_phase("aborted")` 호출. `phase: "aborted"`, `direction.confirmed: false`, `selectedTopics: []`로 강제 선택 및 카드 생성 없이 안전 종료. |
+| **Experiment D: 결정론적 코드 가드 단위 검증 (7항목)** | **PASS (7/7)** | 단계 건너뛰기 차단, 미확인 카드 생성 차단, 탐색 전후 보존, 재진입 허용, 중단 시 확인 플래그 초기화, 중단 후 카드 생성 차단, 정량 점수 필드 부재 모두 통과. |
+
+### 3. 아키텍처 결정 (MVP 채택안)
+
+- **채택**: **단일 Stateful 오케스트레이터 `LlmAgent` + 동적 `InstructionProvider` + 코드 기반 상태 머신 `FunctionTool` + TS-3 `AgentTool(web_researcher)`**
+- **기각 대비 사유**:
+  - `SequentialAgent`: `@deprecated`이며 매 턴 처음부터 끝까지 단방향 연쇄 실행되어 대화형 탐색·반복·재진입 불가.
+  - ADK 2.0 `Workflow`(`Graph` + `RequestInput`): 정형 HITL 파이프라인에는 적합하나, 매 턴 자유롭게 맥락 갱신·지도 수정(`EC-002`)·중단(`EC-001`)이 일어나는 개방형 탐색 대화에서는 인터럽트/재개 프로토콜 복잡도 대비 실익이 낮음.
+  - 반면 단일 Stateful 오케스트레이터 + 코드 상태 머신은 ADK Web 기본 대화 UI, `AgentTool` 출처 `stateDelta` 전파, `S1`/`S2` 단위 테스트와 완벽히 호환됨.
+
+### 4. TS-4에서 발견한 프롬프트 리스크 (MVP 반영 필수)
+
+- **범위 이탈(Scope Creep) 관찰**: Experiment B Turn 5에서 에이전트가 *"실행 가능한 학습 로드맵이 담긴 성장 카드(Growth Card)"*라고 표현함. `docs/DESIGN.md` 1절 기준 **실행 계획·학습 로드맵 생성은 Sonar 범위 밖(Helm 영역)**이며 공식 산출물 명칭은 **Exploration Card**임. 4단계 MVP 시스템 프롬프트에 명시적 금지 규칙 및 공식 명칭을 고정해야 함.
+
+
 
