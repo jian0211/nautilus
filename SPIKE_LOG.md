@@ -14,8 +14,8 @@
 
 | 항목 | 현재 환경 | 공식 문서 기준 | 판정 및 비고 |
 |---|---|---|---|
-| **Node.js** | `v22.23.5` | `adk.dev/get-started/typescript/`: `24.13.0+`<br>`github.com/google/adk-js` README: `20.19+` | 문서 간 기준 불일치 확인. 설치된 `@google/adk@2.5.0` 및 `@google/adk-devtools@2.5.0`의 `package.json`에는 `engines` 제약이 없으며 Node `v22.23.5`에서 설치 및 `adk` CLI 실행 정상 동작 확인. 단, `adk.dev` 권장(`24.13.0+`) 대비 버전 차이가 있으므로 TS-2 이후 Node 24 전용 API 이슈 발생 시 업그레이드 검토 필요. |
-| **npm** | `12.2.2` | `adk.dev/get-started/typescript/`: `11.8.0+` | 충족. |
+| **Node.js** | `v24.22.3` *(초기 `v22.23.5`에서 nvm으로 업그레이드)* | `adk.dev/get-started/typescript/`: `24.13.0+`<br>`github.com/google/adk-js` README: `20.19+` | **충족.** `nvm install 24`로 `v24.22.3` 설치 및 기본 버전(`/opt/nvm/current`) 전환 완료. 두 공식 문서 기준을 모두 충족하며 `adk` CLI(`2.5.0`) 정상 동작 확인. |
+| **npm** | `11.19.1` *(Node 24 번들)* | `adk.dev/get-started/typescript/`: `11.8.0+` | **충족.** |
 
 ### 2. 프로젝트 초기화 및 패키지 설치 결과
 
@@ -45,7 +45,7 @@
 ### 5. 발견한 제한사항 및 주의사항
 
 1. **npm 12 `allowScripts` 차단 경고**: 설치 중 `esbuild@0.28.2`, `protobufjs@7.6.6`, `ssh2@1.17.0`, `cpu-features@0.0.10`, `@google/genai` 등 6개 패키지의 install script가 npm 12 보안 정책으로 차단됨. TS-2에서 `adk run` / `adk web` 실행 시 TypeScript 트랜스파일/번들링 과정에서 `esbuild` 오류가 발생하면 `npm install-scripts approve esbuild` 실행 여부를 점검해야 함.
-2. **Node 버전 차이**: 현재 환경(`v22.23.5`)은 `adk-js` 최소 요구사항(`20.19+`)은 충족하지만 `adk.dev` Quickstart 권장(`24.13.0+`)보다 낮음. 로컬 개발 PC에서 Node `24.13.0+` 사용 여부를 별도 확인 권장.
+2. **Node 버전 해소**: 초기 환경 `v22.23.5`에서 `nvm`으로 `v24.22.3` 설치 및 기본 버전 전환 완료 (`adk.dev` 권장 `24.13.0+` 충족).
 3. **보안 취약점 경고**: `npm audit` 기준 `6 moderate severity vulnerabilities` 보고됨 (초기 Spike 단계에서는 인지·기록 후 MVP 의존성 정리 시점 재검토).
 4. **참고(TS-5 선행 확인)**: `@google/adk-devtools@2.5.0` CLI 도움말에 `adk eval <agent_module_file_path> [eval_set_file_path...]` 서브커맨드가 존재함을 확인 (실제 동작은 TS-5에서 검증).
 
@@ -71,8 +71,12 @@
 | **API 요청 로그 저장** | AI Studio Logs 저장 기능 미제공 (단, 위 Unpaid 약관 적용) | **주의**: **2026-10-26 이후 신규 생성 유료 프로젝트는 `Generate Content API` 요청을 기본 저장(`store=true`)**하며 AI Studio Logs 뷰어에 **기본 55일**(7/14/28/55일 설정 가능, Dataset 저장 시 무기한) 보관됨. 학습에는 미사용이나, 민감 데이터 보호를 위해 **AI Studio Logs 설정에서 프로젝트 로깅 비활성화** 또는 **요청별 `store=false` 설정** 필요. |
 | **Grounding with Google Search** | 무료·유료 공통 예외: Grounding 응답 생성·디버깅·테스트를 위해 프롬프트/출력이 **30일간 보관**될 수 있으며, Grounding 결과 저장·링크 표시에 별도 약관 제약 존재. | 동일 (검색 쿼리/프롬프트에 불필요한 민감 개인정보가 포함되지 않도록 분리 필요) |
 
-### 8. TS-1 보안 운영 결론
+### 8. TS-1 보안 운영 결론 및 사용자 확인 현황
 
-- **실제 민감한 개인 데이터 사용 보류 유지**: 아래 두 가지가 사용자 계정에서 직접 확인되기 전까지는 `TC-001`~`TC-003`의 축약·비민감 텍스트나 가상 입력만 사용한다.
-  1. Google AI Studio 프로젝트가 **유료 티어(Cloud Billing 연결)**로 활성화되어 있고 `Contributor Tier`가 꺼져 있는지 확인
-  2. AI Studio Logs 설정에서 **Generate Content API 로깅 비활성화**(또는 코드 레벨 `store=false`) 여부 확인
+- **사용자 확인 완료 (2026-11-25)**:
+  - [x] Google AI Pro 주 구독자 계정 기반 Google AI Studio Cloud Billing 연결 및 월 \$10 개발자 크레딧 적용 확인 완료
+  - [x] 유료 티어 프로젝트의 AI Studio Logs(Generate Content API 로깅) 비활성화 및 `Contributor Tier` 미활성화 상태 확인 완료
+- **계속 유지할 보안 원칙**:
+  - API 키(`.env`)는 절대 Git 저장소(비공개 저장소 포함)에 커밋하지 않는다.
+  - Google Search Grounding 사용 시 30일 보관 예외가 적용되므로, 검색 쿼리에는 불필요한 민감 개인정보가 포함되지 않도록 분리 설계한다.
+  - TS-2~TS-5 기술 검증 단계에서는 여전히 축약·가상 테스트 입력을 기본으로 사용한다.
