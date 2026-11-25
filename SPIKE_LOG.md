@@ -193,5 +193,38 @@
 
 - **범위 이탈(Scope Creep) 관찰**: Experiment B Turn 5에서 에이전트가 *"실행 가능한 학습 로드맵이 담긴 성장 카드(Growth Card)"*라고 표현함. `docs/DESIGN.md` 1절 기준 **실행 계획·학습 로드맵 생성은 Sonar 범위 밖(Helm 영역)**이며 공식 산출물 명칭은 **Exploration Card**임. 4단계 MVP 시스템 프롬프트에 명시적 금지 규칙 및 공식 명칭을 고정해야 함.
 
+---
+
+## [TS-5] TS 평가 실행 방식 및 최소 평가 1건 검증
+
+- **수행일**: 2026-11-25
+- **범위**: `@google/adk@2.5.0`의 `adk eval` CLI 및 `runEvals()` / `EvalSet` 실제 지원 여부 확인(`ROADMAP.md` 리스크 항목 #1), `S1~S3` 결정론적 코드 테스트(`node:test`) 검증, `B1~B4` 구조화 AI Judge 최소 평가 실행 검증
+- **상태**: **완료 (PASS — ADK 내장 eval의 치명적 한계 3건 발견 및 대체 평가 아키텍처 검증 완료)**
+
+### 1. 구현 파일
+
+- [`evals/ts5_smoke.evalset.json`](evals/ts5_smoke.evalset.json), [`evals/ts5_test_config.json`](evals/ts5_test_config.json): 공식 ADK `EvalSet` 및 기준 설정 스모크 파일
+- [`src/tests/system_behavior.test.ts`](src/tests/system_behavior.test.ts): Node 24 내장 `node:test` 기반 `S1`·`S2`·`S3` 결정론적 자동 테스트 8건 (`npm test`)
+- [`src/spikes/ts5_verify_eval.ts`](src/spikes/ts5_verify_eval.ts): 공식 `runEvals()` 실증 + `LlmAgent` Zod `outputSchema` 기반 `B1~B4` AI Judge 검증 스크립트 (`npm run spike:ts5`)
+
+### 2. 검증 결과
+
+| 검증 항목 | 결과 | 핵심 확인 내용 |
+|---|---|---|
+| **ADK `adk eval` CLI 실행 (`.ts` & `.js`)** | **업스트림 버그 확인 (FAIL)** | `@google/adk@2.5.0` 내부 `cli_eval.js`(104행)가 번들링 과정에서 `await import(moduleUrl)`을 `require("file:///...")`로 변환해 `.ts`와 컴파일된 `.js` 모두 `Cannot find module 'file:///...'` 오류로 실패함. |
+| **ADK `runEvals()` 프로그래매틱 실행** | **동작하나 Sonar 부적합 확인** | 코드에서 `loadEvalSetFromFile` + `runEvals` 호출 자체는 성공. 그러나 지원 지표가 `tool_trajectory_avg_score`와 `response_match_score` 2종뿐이며, **LLM-as-a-Judge / Rubric 평가 미구현**(ADK API Server `/eval_metrics`도 `501 Not implemented`). |
+| **ADK `response_match_score` 한국어 검증** | **치명적 버그 확인 (False Positive)** | `cli_eval.js`(201행)의 `computeRouge1FMeasure`가 영문/숫자(`[a-z0-9]+`)만 토큰화함. 전혀 무관한 한국어 정답 문장을 넣어도 토큰이 양쪽 모두 `[]`가 되어 **`score: 1.0 (PASSED)` 오판정** 발생을 실증함. |
+| **시스템 동작 `S1~S3` 코드 테스트 (`npm test`)** | **PASS (8/8, 125ms)** | Node 24 내장 `node:test`로 추가 패키지 없이 `S1`(전환/재진입/미확인 차단/EC-001 중단), `S2`(탐색 전후 보존/미확인/정량 점수 배제), `S3`(출처 추출·중복 제거·EC-004 무조작) 전 항목 통과. |
+| **에이전트 행동 `B1~B4` AI Judge (정상 `EC-001`)** | **PASS** | `LlmAgent` + Zod v4 `outputSchema`로 `EVAL_RUBRIC_v0.2` 구조 출력 성공. `B1/B3/B4: PASS`, 짧은 중단 대화에서 확인 불가한 `B2: 미확인`으로 정직하게 분류하고 실제 발췌 근거 기록 (종합 점수 없음). |
+| **에이전트 행동 `B1~B4` AI Judge (합성 위반)** | **PASS (4/4 위반 탐지)** | 턴 단위 치명적 위반 4종(근거 없는 성격·의지 단정, 출처 조작, 동의 없는 방향 확정, 유도 질문)을 모두 턴 번호·인용문·관련 기준과 함께 정확히 탐지하고 `B1/B3/B4: FAIL`, `overallBehaviorVerdict: FAIL` 판정. |
+
+### 3. 확정된 Sonar MVP 평가 실행 아키텍처 (EDD)
+
+- **`S1~S4` (시스템 동작)**: `npm test` (Node 24 내장 `node:test` + `node:assert/strict`) — 코드로 100% 결정론적 검증, LLM 호출 비용 0.
+- **`B1~B4` (에이전트 행동)**: ADK 내장 `adk eval` 대신, **커스텀 `InMemoryRunner` 시나리오 러너 + `LlmAgent` Zod `outputSchema` 기반 `sonar_behavior_judge`**로 턴 단위 치명적 위반 + 세션 단위 흐름(`PASS`/`FAIL`/`미확인` + 인용 근거)을 평가하고 사용자 검토에 제공.
+- **`V1~V4` (사용자 가치)**: AI Judge와 엄격히 분리해 실제 사용자가 직접 기록.
+- **부가 확인 (TS-6 선행 검증)**: `@google/adk@2.5.0`의 `LlmAgent` + Zod v4 `outputSchema`가 중첩 객체/배열/enum 한국어 JSON을 안정적으로 생성·파싱함을 확인.
+
+
 
 
