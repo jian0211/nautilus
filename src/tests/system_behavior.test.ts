@@ -6,18 +6,20 @@ import assert from 'node:assert/strict';
 import {
   buildExplorationCardFromState,
   renderExplorationCardMarkdown,
+  renderExplorationCardSummary,
   saveExplorationCardMarkdown,
-} from '../card/exploration_card.js';
-import {
-  createInitialSonarState,
-  transitionSonarPhase,
-  upsertExplorationMapItem,
-  type SonarSessionState,
-} from '../spikes/ts4_state_machine.js';
+} from '../domain/exploration_card.js';
 import {
   deduplicateGroundingSources,
   extractGroundingSources,
-} from '../utils/grounding.js';
+} from '../domain/grounding.js';
+import {
+  createInitialSonarState,
+  removeExplorationMapItem,
+  transitionSonarPhase,
+  upsertExplorationMapItem,
+  type SonarSessionState,
+} from '../domain/state.js';
 
 describe('S1: 워크플로 및 상태 전환 검증', () => {
   it('허용되지 않은 단계 건너뛰기(context_understanding -> card_ready)를 차단한다', () => {
@@ -38,7 +40,7 @@ describe('S1: 워크플로 및 상태 전환 검증', () => {
   it('Direction Selection -> Exploration 재진입(EC-002) 시 confirmed 플래그를 해제하고 허용한다', () => {
     const s1 = transitionSonarPhase(createInitialSonarState(), 'exploration').state;
     const s2 = transitionSonarPhase(s1, 'direction_selection').state;
-    const confirmedDraft = {
+    const confirmedDraft: SonarSessionState = {
       ...s2,
       direction: {
         areasOfInterest: ['평가'],
@@ -51,6 +53,31 @@ describe('S1: 워크플로 및 상태 전환 검증', () => {
     assert.equal(reentered.ok, true);
     assert.equal(reentered.state.phase, 'exploration');
     assert.equal(reentered.state.direction.confirmed, false);
+  });
+
+  it('card_ready -> completed 전환 후에도 추가 탐색(completed -> exploration) 재진입을 허용한다', () => {
+    const s1 = transitionSonarPhase(createInitialSonarState(), 'exploration').state;
+    const s2 = transitionSonarPhase(s1, 'direction_selection').state;
+    const confirmed: SonarSessionState = {
+      ...s2,
+      direction: {
+        areasOfInterest: ['평가'],
+        selectedTopics: ['에이전트 평가'],
+        rationale: '품질 검증',
+        confirmed: true,
+      },
+    };
+    const cardReady = transitionSonarPhase(confirmed, 'card_ready');
+    assert.equal(cardReady.ok, true);
+
+    const completed = transitionSonarPhase(cardReady.state, 'completed');
+    assert.equal(completed.ok, true);
+    assert.equal(completed.state.phase, 'completed');
+
+    const reopen = transitionSonarPhase(completed.state, 'exploration', '카드 수정 후 재탐색');
+    assert.equal(reopen.ok, true);
+    assert.equal(reopen.state.phase, 'exploration');
+    assert.equal(reopen.state.direction.confirmed, false);
   });
 
   it('사용자 중단(EC-001) 시 강제 선택 없이 aborted로 종료하고 이후 카드 생성을 차단한다', () => {
@@ -73,11 +100,13 @@ describe('S2: 4가지 상태 관리 및 탐색 전후 보존 검증', () => {
       knowledgeLevel: 'unknown_before',
       practiceExperience: 'none',
       evidenceType: 'user_statement',
+      isSelfAssessed: true,
     });
     const s2 = upsertExplorationMapItem(s1, {
       concept: '에이전트 평가',
       knowledgeLevel: 'vague',
       evidenceType: 'user_confirmed',
+      isSelfAssessed: false,
     });
 
     assert.equal(s2.explorationMap.length, 1);
@@ -85,6 +114,18 @@ describe('S2: 4가지 상태 관리 및 탐색 전후 보존 검증', () => {
     assert.equal(s2.explorationMap[0].afterKnowledgeLevel, 'vague');
     assert.equal(s2.explorationMap[0].practiceExperience, 'none');
     assert.equal(s2.explorationMap[0].evidenceType, 'user_confirmed');
+    assert.equal(s2.explorationMap[0].isSelfAssessed, false);
+  });
+
+  it('사용자의 지도 수정 요청(EC-002)으로 특정 개념을 제거할 수 있다', () => {
+    const s1 = upsertExplorationMapItem(createInitialSonarState(), {
+      concept: '불필요한 개념',
+      knowledgeLevel: 'vague',
+      evidenceType: 'ai_inference',
+    });
+    const { state: s2, removed } = removeExplorationMapItem(s1, '불필요한 개념');
+    assert.equal(removed, true);
+    assert.equal(s2.explorationMap.length, 0);
   });
 
   it('미확인 값을 기본 상태로 유지하며 정량 점수 필드를 포함하지 않는다', () => {
@@ -150,6 +191,7 @@ describe('S4: Exploration Card 단일 데이터 요약+상세 일관성 및 분�
           afterKnowledgeLevel: 'vague',
           practiceExperience: 'none',
           evidenceType: 'user_confirmed',
+          isSelfAssessed: true,
           relations: ['에이전트 설계'],
         },
       ],
@@ -172,6 +214,7 @@ describe('S4: Exploration Card 단일 데이터 요약+상세 일관성 및 분�
         rationale: '품질을 직접 검증하고 싶어서',
         confirmed: true,
       },
+      remainingQuestions: ['실제 평가셋 작성 시 최소 사례 개수 확인'],
       ...overrides,
     };
   }
@@ -186,9 +229,12 @@ describe('S4: Exploration Card 단일 데이터 요약+상세 일관성 및 분�
       cardId: '2026-11-25-tc001',
       createdAt: '2026-11-25',
     });
-    const md = renderExplorationCardMarkdown(card);
+    const summaryMd = renderExplorationCardSummary(card);
+    const fullMd = renderExplorationCardMarkdown(card);
 
-    // 8개 필수 섹션 검증
+    // Summary 원문이 전체 Markdown에 그대로 포함되어야 함 (요약-상세 100% 일관성)
+    assert.ok(fullMd.includes(summaryMd));
+
     const requiredHeadings = [
       '## Summary (사용자용 요약)',
       '## 1. Original Wish',
@@ -201,18 +247,36 @@ describe('S4: Exploration Card 단일 데이터 요약+상세 일관성 및 분�
       '## 8. References',
     ];
     for (const heading of requiredHeadings) {
-      assert.ok(md.includes(heading), `Missing heading: ${heading}`);
+      assert.ok(fullMd.includes(heading), `Missing heading: ${heading}`);
     }
 
-    // 요약과 상세의 핵심 내용 일관성 검증
-    assert.ok(md.includes(card.originalWish));
-    assert.ok(md.includes('평가 영역의 중요성 발견'));
-    assert.ok(md.includes('품질을 직접 검증하고 싶어서'));
-    assert.ok(md.includes('https://adk.dev/get-started/typescript/'));
+    assert.ok(fullMd.includes('자기평가'));
+    assert.ok(fullMd.includes('실제 평가셋 작성 시 최소 사례 개수 확인'));
+    assert.ok(fullMd.includes('https://adk.dev/get-started/typescript/'));
+    assert.equal(fullMd.toLowerCase().includes('score'), false);
+    assert.equal(fullMd.includes('[Turn 1'), false);
+  });
 
-    // 정량 점수 및 원문 턴 로그 미포함 검증
-    assert.equal(md.toLowerCase().includes('score'), false);
-    assert.equal(md.includes('[Turn 1'), false);
+  it('미확인/AI 추론 항목은 구분 열에 설명 확인이 아닌 미확인으로 표기된다 (B4/S2)', () => {
+    const state = makeConfirmedState({
+      explorationMap: [
+        {
+          concept: '아직 탐색 안 한 개념',
+          beforeKnowledgeLevel: 'unverified',
+          afterKnowledgeLevel: 'unverified',
+          practiceExperience: 'unverified',
+          evidenceType: 'ai_inference',
+          isSelfAssessed: false,
+        },
+      ],
+    });
+    const card = buildExplorationCardFromState(state, [], {
+      cardId: '2026-11-25-unverified-label',
+      createdAt: '2026-11-25',
+    });
+    const md = renderExplorationCardMarkdown(card);
+    assert.equal(md.includes('설명 확인'), false);
+    assert.ok(md.includes('| 아직 탐색 안 한 개념 | 미확인 | 미확인 | 미확인 | AI 추론 | 미확인 |'));
   });
 
   it('EC-003(인식 변화 없음) 및 EC-004(외부 출처 없음)를 오류 없이 정상 기록한다', () => {
@@ -262,13 +326,13 @@ describe('S4: Exploration Card 단일 데이터 요약+상세 일관성 및 분�
         cardId: '2026-11-25-save-test',
         createdAt: '2026-11-25',
       });
-      const { filePath, markdown } = await saveExplorationCardMarkdown(card, tmpDir);
+      const { filePath, markdown, summaryMarkdown } = await saveExplorationCardMarkdown(card, tmpDir);
       assert.ok(filePath.endsWith('2026-11-25-save-test.md'));
       const savedContent = await fs.readFile(filePath, 'utf-8');
       assert.equal(savedContent, markdown);
+      assert.ok(savedContent.includes(summaryMarkdown));
     } finally {
       await fs.rm(tmpDir, { recursive: true, force: true });
     }
   });
 });
-

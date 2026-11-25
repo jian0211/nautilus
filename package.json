@@ -9,13 +9,10 @@
   "scripts": {
     "test": "npm run build && node --test dist/tests/*.test.js",
     "typecheck": "tsc --noEmit",
-    "adk:run": "adk run src/agents/sonar_spike/agent.ts",
+    "adk:run": "adk run src/agents/sonar/agent.ts",
     "adk:web": "adk web src/agents",
     "build": "tsc",
-    "spike:ts3": "npm run build && node --env-file=.env dist/spikes/ts3_verify_grounding.js",
-    "spike:ts4": "npm run build && node --env-file=.env dist/spikes/ts4_verify_workflow.js",
-    "spike:ts5": "npm run build && node --env-file=.env dist/spikes/ts5_verify_eval.js",
-    "spike:ts6": "npm run build && node --env-file=.env dist/spikes/ts6_verify_card.js"
+    "verify:e2e": "npm run build && node --env-file=.env dist/scripts/verify_mvp_e2e.js"
   },
   "repository": {
     "type": "git",

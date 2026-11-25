@@ -1,11 +1,11 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { z } from 'zod';
-import type { SonarSessionState } from '../spikes/ts4_state_machine.js';
+import type { SonarSessionState } from './state.js';
 import {
   deduplicateGroundingSources,
   type ExtractedGrounding,
-} from '../utils/grounding.js';
+} from './grounding.js';
 
 export const KnowledgeLevelSchema = z.enum([
   'known',
@@ -53,6 +53,7 @@ export const ExplorationCardSchema = z.object({
       afterKnowledgeLevel: KnowledgeLevelSchema,
       practiceExperience: PracticeExperienceSchema,
       evidenceType: EvidenceTypeSchema,
+      isSelfAssessed: z.boolean().default(true),
       sourceRef: z.string().optional(),
       relations: z.array(z.string()).optional(),
     }),
@@ -130,7 +131,7 @@ export interface BuildCardOptions {
 }
 
 /**
- * 검증된 SonarSessionState + TS-3 Grounding 기록에서 단일 ExplorationCard 데이터를 생성한다.
+ * 검증된 SonarSessionState + Grounding 기록에서 단일 ExplorationCard 데이터를 생성한다.
  * - S1 가드: aborted 상태이거나 allowDraft=false 상태에서 direction.confirmed !== true이면 거부한다.
  * - S3 추적성: 외부 출처는 LLM 자유 텍스트가 아니라 groundingMetadata 추출 결과에서 직접 연결한다.
  */
@@ -150,6 +151,9 @@ export function buildExplorationCardFromState(
   if (state.direction.selectedTopics.length === 0) {
     throw new Error('At least one selected topic is required to generate an Exploration Card.');
   }
+  if (!state.context.originalWish.trim()) {
+    throw new Error('originalWish must be recorded in Context before generating an Exploration Card.');
+  }
 
   const externalSources = deduplicateGroundingSources(groundingRecords).map((src) => ({
     title: src.title,
@@ -157,7 +161,10 @@ export function buildExplorationCardFromState(
     isRedirectUri: src.isRedirectUri,
   }));
 
-  const remainingQuestions: string[] = [...(options.extraRemainingQuestions ?? [])];
+  const remainingQuestions: string[] = [
+    ...state.remainingQuestions,
+    ...(options.extraRemainingQuestions ?? []),
+  ];
   if (state.context.experience === 'unverified') {
     remainingQuestions.push('관련 선행 경험 수준 미확인');
   }
@@ -181,8 +188,17 @@ export function buildExplorationCardFromState(
         ? 'none'
         : 'unverified';
 
+  const assessedItems = state.explorationMap.filter(
+    (m) =>
+      m.afterKnowledgeLevel !== 'unverified' &&
+      (m.evidenceType === 'user_statement' || m.evidenceType === 'user_confirmed'),
+  );
+  const hasExplanationCheck = assessedItems.some((m) => !m.isSelfAssessed);
+
   const judgmentBases: string[] = [
-    '지식 수준 분류는 사용자의 자기평가·대화 확인에 기반하며 객관적 숙련도 측정치가 아님.',
+    hasExplanationCheck
+      ? '지식 수준 분류는 사용자의 자기평가 및 설명 확인에 기반하며 객관적 숙련도 측정치가 아님.'
+      : '지식 수준 분류는 사용자의 자기평가·대화 확인만 사용했으며 객관적 숙련도 측정치가 아님.',
   ];
   if (externalSources.length > 0) {
     judgmentBases.push(
@@ -231,9 +247,10 @@ export function buildExplorationCardFromState(
 }
 
 /**
- * 단일 ExplorationCard 구조화 데이터를 사용자용 요약(Summary) + 8개 필수 상세 섹션 Markdown으로 렌더링한다.
+ * 단일 ExplorationCard에서 사용자용 요약(Summary) 블록만 렌더링한다.
+ * (TS-6 교훈 반영: 채팅 출력과 저장 파일의 100% 일관성을 위해 도구 반환값에 원문 포함)
  */
-export function renderExplorationCardMarkdown(cardInput: ExplorationCard): string {
+export function renderExplorationCardSummary(cardInput: ExplorationCard): string {
   const card = ExplorationCardSchema.parse(cardInput);
 
   const summaryDiscoveries =
@@ -250,13 +267,7 @@ export function renderExplorationCardMarkdown(cardInput: ExplorationCard): strin
         ? '인식 변화 없음 (정상 결과)'
         : '미확인';
 
-  const lines: string[] = [
-    `# Exploration Card — ${card.cardId}`,
-    '',
-    `- 스키마 버전: v${card.schemaVersion}`,
-    `- 생성일: ${card.createdAt}`,
-    `- 상태: ${card.status === 'confirmed' ? '사용자 선택 확인 완료' : '초안 (수정 가능)'}`,
-    '',
+  return [
     '## Summary (사용자용 요약)',
     '',
     `- **최초 소망**: ${card.originalWish}`,
@@ -264,6 +275,23 @@ export function renderExplorationCardMarkdown(cardInput: ExplorationCard): strin
     `- **자기 인식 변화**: ${summaryMetacognition}`,
     `- **선택 방향**: ${card.selectedDirection.selectedTopics.join(', ')}`,
     `- **선택 이유**: ${card.selectedDirection.rationale}`,
+  ].join('\n');
+}
+
+/**
+ * 단일 ExplorationCard 구조화 데이터를 사용자용 요약(Summary) + 8개 필수 상세 섹션 Markdown으로 렌더링한다.
+ */
+export function renderExplorationCardMarkdown(cardInput: ExplorationCard): string {
+  const card = ExplorationCardSchema.parse(cardInput);
+
+  const lines: string[] = [
+    `# Exploration Card — ${card.cardId}`,
+    '',
+    `- 스키마 버전: v${card.schemaVersion}`,
+    `- 생성일: ${card.createdAt}`,
+    `- 상태: ${card.status === 'confirmed' ? '사용자 선택 확인 완료' : '초안 (수정 가능)'}`,
+    '',
+    renderExplorationCardSummary(card),
     '',
     '---',
     '',
@@ -285,12 +313,22 @@ export function renderExplorationCardMarkdown(cardInput: ExplorationCard): strin
   if (card.explorationMap.length === 0) {
     lines.push('- 기록된 탐색 개념 없음 (미확인)');
   } else {
-    lines.push('| 개념 | 탐색 전 지식 수준 | 탐색 후 인식 수준 | 실천 경험 | 근거 유형 | 연관 개념 |');
-    lines.push('|---|---|---|---|---|---|');
+    lines.push(
+      '| 개념 | 탐색 전 지식 수준 | 탐색 후 인식 수준 | 실천 경험 | 근거 유형 | 구분 | 연관 개념 |',
+    );
+    lines.push('|---|---|---|---|---|---|---|');
     for (const item of card.explorationMap) {
       const relations = item.relations?.length ? item.relations.join(', ') : '-';
+      const isUserAssessed =
+        item.afterKnowledgeLevel !== 'unverified' &&
+        (item.evidenceType === 'user_statement' || item.evidenceType === 'user_confirmed');
+      const assessmentLabel = !isUserAssessed
+        ? '미확인'
+        : item.isSelfAssessed
+          ? '자기평가'
+          : '설명 확인';
       lines.push(
-        `| ${item.concept} | ${KNOWLEDGE_LABEL[item.beforeKnowledgeLevel]} | ${KNOWLEDGE_LABEL[item.afterKnowledgeLevel]} | ${PRACTICE_LABEL[item.practiceExperience]} | ${EVIDENCE_LABEL[item.evidenceType]} | ${relations} |`,
+        `| ${item.concept} | ${KNOWLEDGE_LABEL[item.beforeKnowledgeLevel]} | ${KNOWLEDGE_LABEL[item.afterKnowledgeLevel]} | ${PRACTICE_LABEL[item.practiceExperience]} | ${EVIDENCE_LABEL[item.evidenceType]} | ${assessmentLabel} | ${relations} |`,
       );
     }
   }
@@ -365,7 +403,7 @@ export function renderExplorationCardMarkdown(cardInput: ExplorationCard): strin
   return lines.join('\n');
 }
 
-function sanitizeCardSlug(raw: string): string {
+export function sanitizeCardSlug(raw: string): string {
   const slug = raw
     .toLowerCase()
     .replace(/[^a-z0-9-_]+/g, '-')
@@ -379,9 +417,12 @@ function sanitizeCardSlug(raw: string): string {
  */
 export async function saveExplorationCardMarkdown(
   card: ExplorationCard,
-  cardsDir = path.resolve(process.cwd(), 'cards'),
-): Promise<{ filePath: string; markdown: string }> {
+  cardsDir = process.env.SONAR_CARDS_DIR
+    ? path.resolve(process.env.SONAR_CARDS_DIR)
+    : path.resolve(process.cwd(), 'cards'),
+): Promise<{ filePath: string; markdown: string; summaryMarkdown: string }> {
   const markdown = renderExplorationCardMarkdown(card);
+  const summaryMarkdown = renderExplorationCardSummary(card);
   await fs.mkdir(cardsDir, { recursive: true });
   const fileName = `${sanitizeCardSlug(card.cardId)}.md`;
   const filePath = path.resolve(cardsDir, fileName);
@@ -392,5 +433,5 @@ export async function saveExplorationCardMarkdown(
   }
 
   await fs.writeFile(filePath, markdown, 'utf-8');
-  return { filePath, markdown };
+  return { filePath, markdown, summaryMarkdown };
 }

@@ -1,5 +1,7 @@
 import type { GroundingMetadata } from '@google/genai';
 
+export const SONAR_GROUNDING_STATE_KEY = 'sonar_grounding_records';
+
 export interface GroundingSource {
   index: number;
   title: string;
@@ -106,4 +108,3 @@ export function deduplicateGroundingSources(
   }
   return unique;
 }
-
