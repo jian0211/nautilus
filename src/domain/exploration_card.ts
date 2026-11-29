@@ -165,6 +165,12 @@ export function buildExplorationCardFromState(
     ...state.remainingQuestions,
     ...(options.extraRemainingQuestions ?? []),
   ];
+  if (state.context.motivation === 'unverified') {
+    remainingQuestions.push('탐색 동기 미확인');
+  }
+  if (state.context.currentSituation === 'unverified') {
+    remainingQuestions.push('현재 상황 미확인');
+  }
   if (state.context.experience === 'unverified') {
     remainingQuestions.push('관련 선행 경험 수준 미확인');
   }
@@ -172,7 +178,12 @@ export function buildExplorationCardFromState(
     remainingQuestions.push('시간·환경 제약 조건 미확인');
   }
   for (const item of state.explorationMap) {
-    if (item.afterKnowledgeLevel === 'unverified' || item.practiceExperience === 'unverified') {
+    if (
+      item.afterKnowledgeLevel === 'unverified' ||
+      item.practiceExperience === 'unverified' ||
+      item.evidenceType === 'ai_inference' ||
+      item.evidenceType === 'unverified'
+    ) {
       remainingQuestions.push(`'${item.concept}' 영역의 이해 수준 또는 실천 경험 추가 확인 필요`);
     }
   }
@@ -256,7 +267,9 @@ export function renderExplorationCardSummary(cardInput: ExplorationCard): string
   const summaryDiscoveries =
     card.discoveries.length > 0
       ? card.discoveries.map((d) => d.summary).join(' / ')
-      : '없음 (또는 미확인)';
+      : card.metacognitiveChanges.status === 'none'
+        ? '새로운 발견 없음 (정상 결과)'
+        : '없음 (또는 미확인)';
 
   const summaryMetacognition =
     card.metacognitiveChanges.status === 'observed'
@@ -335,7 +348,11 @@ export function renderExplorationCardMarkdown(cardInput: ExplorationCard): strin
 
   lines.push('', '## 4. Discoveries', '');
   if (card.discoveries.length === 0) {
-    lines.push('- 새롭게 발견한 내용 없음 (또는 미확인)');
+    lines.push(
+      card.metacognitiveChanges.status === 'none'
+        ? '- 새롭게 발견한 내용 없음 (정상 결과로 기록)'
+        : '- 새롭게 발견한 내용 없음 (또는 미확인)',
+    );
   } else {
     for (const discovery of card.discoveries) {
       lines.push(`- ${discovery.summary} *(근거: ${EVIDENCE_LABEL[discovery.evidenceType]})*`);

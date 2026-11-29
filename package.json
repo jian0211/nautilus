@@ -12,7 +12,8 @@
     "adk:run": "adk run src/agents/sonar/agent.ts",
     "adk:web": "adk web src/agents",
     "build": "tsc",
-    "verify:e2e": "npm run build && node --env-file=.env dist/scripts/verify_mvp_e2e.js"
+    "verify:e2e": "npm run build && node --env-file=.env dist/scripts/verify_mvp_e2e.js",
+    "eval:edd": "npm run build && node --env-file=.env dist/scripts/run_edd_eval.js"
   },
   "repository": {
     "type": "git",

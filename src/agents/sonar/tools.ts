@@ -72,19 +72,23 @@ export const updateContextTool = new FunctionTool({
 export const upsertExplorationConceptTool = new FunctionTool({
   name: 'upsert_exploration_concept',
   description:
-    'Exploration Map에 개념의 지식 수준(탐색 전후 자동 보존), 실천 경험, 근거 유형, 자기평가 여부를 추가·수정합니다.',
+    'Exploration Map에 개념의 지식 수준(탐색 전후 자동 보존), 실천 경험, 근거 유형, 자기평가 여부를 추가·수정합니다. 사용자 확인 전 새로 제안하는 개념은 반드시 knowledgeLevel="unverified", practiceExperience="unverified", evidenceType="unverified"로 등록하세요. 사용자가 "처음 알았다"고 한 개념은 beforeKnowledgeLevel="unknown_before"로 지정하고 대화 설명만으로 known으로 과대 분류하지 마세요.',
   parameters: z.object({
     concept: z.string().describe('탐색 개념 이름'),
     knowledgeLevel: z
       .enum(['known', 'vague', 'unknown_before', 'unverified'])
-      .describe('현재 확인된 지식 수준 (known=아는 것, vague=어렴풋이 아는 것, unknown_before=탐색 전 몰랐던 것, unverified=미확인)'),
+      .describe('현재 확인된 지식 수준 (known=아는 것, vague=어렴풋이 아는 것, unknown_before=탐색 전 몰랐던 것, unverified=미확인). 사용자 반응 전에는 반드시 unverified 사용'),
+    beforeKnowledgeLevel: z
+      .enum(['known', 'vague', 'unknown_before', 'unverified'])
+      .optional()
+      .describe('탐색 이전의 최초 지식 수준을 명시할 때 사용 (예: "처음 알았다"면 unknown_before, 설명 후 현재 수준은 knowledgeLevel="vague" 또는 "unknown_before")'),
     practiceExperience: z
       .enum(['experienced', 'tried_hard', 'none', 'unverified'])
       .optional()
-      .describe('실천 경험 (experienced=경험 있음, tried_hard=시도했으나 어려움, none=경험 없음, unverified=미확인)'),
+      .describe('실천 경험 (experienced=경험 있음, tried_hard=시도했으나 어려움, none=경험 없음, unverified=미확인). 사용자 진술 전에는 반드시 unverified'),
     evidenceType: z
       .enum(['user_statement', 'ai_inference', 'user_confirmed', 'unverified'])
-      .describe('판단 근거 유형'),
+      .describe('판단 근거 유형 (사용자 확인 전 신규 제안 개념은 unverified)'),
     isSelfAssessed: z
       .boolean()
       .optional()
@@ -123,9 +127,9 @@ export const removeExplorationConceptTool = new FunctionTool({
 export const recordInsightTool = new FunctionTool({
   name: 'record_insight',
   description:
-    '새롭게 발견한 지식/관점이나 탐색 전후 자기 인식 변화를 Insights 상태에 기록합니다. 인식 변화가 없는 경우(EC-003) noChangeObserved=true로 정상 기록하세요.',
+    '새롭게 발견한 지식/관점이나 탐색 전후 자기 인식 변화를 Insights 상태에 기록합니다. 새로운 발견이나 인식 변화가 없는 경우(EC-003)에는 discoverySummary를 빈 문구로 채우지 말고 생략한 채 noChangeObserved=true만 기록하세요.',
   parameters: z.object({
-    discoverySummary: z.string().optional().describe('새롭게 발견한 지식이나 관점'),
+    discoverySummary: z.string().optional().describe('새롭게 발견한 지식이나 관점 (발견이 없으면 생략)'),
     metacognitiveTopic: z.string().optional().describe('자기 인식 변화 주제'),
     beforePerception: z.string().optional().describe('탐색 이전 인식'),
     afterPerception: z.string().optional().describe('탐색 이후 인식'),

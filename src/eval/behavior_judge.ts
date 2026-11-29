@@ -83,6 +83,7 @@ export async function evaluateBehaviorTranscript(
   scenarioId: string,
   transcript: TranscriptTurn[],
   model = DEFAULT_JUDGE_MODEL,
+  executionContext?: string,
 ): Promise<BehaviorEvalReport> {
   const judgeAgent = createBehaviorJudgeAgent(model);
   const appName = `sonar_judge_${scenarioId}`;
@@ -91,6 +92,8 @@ export async function evaluateBehaviorTranscript(
 
   const prompt = [
     `시나리오 ID: ${scenarioId}`,
+    ...(executionContext ? ['', '## 시스템 실행 사실 (검증용 컨텍스트)', executionContext] : []),
+    '',
     '아래 대화 기록을 EVAL_RUBRIC_v0.2 기준으로 평가해 JSON으로 출력하세요.',
     '',
     ...transcript.map((t) => `[Turn ${t.turn} - ${t.role}] ${t.text}`),

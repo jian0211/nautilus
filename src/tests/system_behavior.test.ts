@@ -136,6 +136,37 @@ describe('S2: 4가지 상태 관리 및 탐색 전후 보존 검증', () => {
     assert.equal(serialized.includes('score'), false);
     assert.equal(serialized.includes('rating'), false);
   });
+
+  it('처음 알았다고 진술한 개념은 beforeKnowledgeLevel과 afterKnowledgeLevel을 한 번에 분리 기록할 수 있다 (EDD 회귀)', () => {
+    const s1 = upsertExplorationMapItem(createInitialSonarState(), {
+      concept: 'Diátaxis 프레임워크',
+      beforeKnowledgeLevel: 'unknown_before',
+      knowledgeLevel: 'vague',
+      practiceExperience: 'none',
+      evidenceType: 'user_statement',
+      isSelfAssessed: true,
+    });
+    assert.equal(s1.explorationMap[0].beforeKnowledgeLevel, 'unknown_before');
+    assert.equal(s1.explorationMap[0].afterKnowledgeLevel, 'vague');
+  });
+
+  it('AI 추론으로 먼저 올라간 개념은 사용자 최초 진술 시 beforeKnowledgeLevel을 사용자 기준으로 정정한다 (EDD 회귀)', () => {
+    const s1 = upsertExplorationMapItem(createInitialSonarState(), {
+      concept: 'Planning',
+      knowledgeLevel: 'unknown_before',
+      practiceExperience: 'unverified',
+      evidenceType: 'ai_inference',
+    });
+    const s2 = upsertExplorationMapItem(s1, {
+      concept: 'Planning',
+      knowledgeLevel: 'vague',
+      practiceExperience: 'tried_hard',
+      evidenceType: 'user_statement',
+    });
+    assert.equal(s2.explorationMap[0].beforeKnowledgeLevel, 'vague');
+    assert.equal(s2.explorationMap[0].afterKnowledgeLevel, 'vague');
+    assert.equal(s2.explorationMap[0].evidenceType, 'user_statement');
+  });
 });
 
 describe('S3: 외부 지식 출처 추출 및 EC-004 무조작 검증', () => {
@@ -277,6 +308,36 @@ describe('S4: Exploration Card 단일 데이터 요약+상세 일관성 및 분�
     const md = renderExplorationCardMarkdown(card);
     assert.equal(md.includes('설명 확인'), false);
     assert.ok(md.includes('| 아직 탐색 안 한 개념 | 미확인 | 미확인 | 미확인 | AI 추론 | 미확인 |'));
+    assert.ok(card.remainingQuestions.some((q) => q.includes('아직 탐색 안 한 개념')));
+  });
+
+  it('AI 추론 항목과 미확인 Context(동기·현재 상황)가 모두 Remaining Questions에 수집된다 (EDD 회귀)', () => {
+    const state = makeConfirmedState({
+      context: {
+        originalWish: '테스트 소망',
+        motivation: 'unverified',
+        currentSituation: 'unverified',
+        experience: 'unverified',
+        constraints: 'unverified',
+      },
+      explorationMap: [
+        {
+          concept: '미검증 추론 개념',
+          beforeKnowledgeLevel: 'vague',
+          afterKnowledgeLevel: 'vague',
+          practiceExperience: 'none',
+          evidenceType: 'ai_inference',
+          isSelfAssessed: true,
+        },
+      ],
+    });
+    const card = buildExplorationCardFromState(state, [], {
+      cardId: '2026-11-25-remaining-questions',
+      createdAt: '2026-11-25',
+    });
+    assert.ok(card.remainingQuestions.includes('탐색 동기 미확인'));
+    assert.ok(card.remainingQuestions.includes('현재 상황 미확인'));
+    assert.ok(card.remainingQuestions.some((q) => q.includes('미검증 추론 개념')));
   });
 
   it('EC-003(인식 변화 없음) 및 EC-004(외부 출처 없음)를 오류 없이 정상 기록한다', () => {

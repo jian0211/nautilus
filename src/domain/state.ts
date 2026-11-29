@@ -207,6 +207,7 @@ export function upsertExplorationMapItem(
   item: {
     concept: string;
     knowledgeLevel: KnowledgeLevel;
+    beforeKnowledgeLevel?: KnowledgeLevel;
     practiceExperience?: PracticeExperience;
     evidenceType: EvidenceType;
     isSelfAssessed?: boolean;
@@ -222,7 +223,7 @@ export function upsertExplorationMapItem(
   if (idx === -1) {
     const created: ExplorationMapItem = {
       concept: item.concept.trim(),
-      beforeKnowledgeLevel: item.knowledgeLevel,
+      beforeKnowledgeLevel: item.beforeKnowledgeLevel ?? item.knowledgeLevel,
       afterKnowledgeLevel: item.knowledgeLevel,
       practiceExperience: item.practiceExperience ?? 'unverified',
       evidenceType: item.evidenceType,
@@ -237,12 +238,23 @@ export function upsertExplorationMapItem(
   }
 
   const existing = current.explorationMap[idx];
+  const wasUnconfirmedByUser =
+    existing.beforeKnowledgeLevel === 'unverified' ||
+    existing.evidenceType === 'ai_inference' ||
+    existing.evidenceType === 'unverified';
+  const isNowUserBacked =
+    item.evidenceType === 'user_statement' || item.evidenceType === 'user_confirmed';
+
+  const resolvedBefore =
+    wasUnconfirmedByUser && isNowUserBacked
+      ? (item.beforeKnowledgeLevel ?? item.knowledgeLevel)
+      : existing.beforeKnowledgeLevel === 'unverified'
+        ? (item.beforeKnowledgeLevel ?? item.knowledgeLevel)
+        : existing.beforeKnowledgeLevel;
+
   const updated: ExplorationMapItem = {
     ...existing,
-    beforeKnowledgeLevel:
-      existing.beforeKnowledgeLevel === 'unverified'
-        ? item.knowledgeLevel
-        : existing.beforeKnowledgeLevel,
+    beforeKnowledgeLevel: resolvedBefore,
     afterKnowledgeLevel: item.knowledgeLevel,
     practiceExperience: item.practiceExperience ?? existing.practiceExperience,
     evidenceType: item.evidenceType,
