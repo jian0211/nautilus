@@ -2,7 +2,7 @@
 
 **Nautilus**는 개인 한 명의 목표 설정, 실행, 회고를 통해 지속적인 성장을 지원하는 AI 에이전트 프로젝트입니다. (단일 사용자 전용 프로젝트이며, 다중 사용자 서비스는 범위 밖입니다.)
 
-현재 Nautilus의 첫 번째 핵심 모듈인 **Sonar MVP**를 구현·검증 중입니다.
+현재 Nautilus의 첫 번째 핵심 모듈인 **Sonar MVP**의 1~6단계(설계·평가 기준·Technical Spike·최소 구현·EDD 평가 및 개선·실사용 및 회고)를 모두 완료했습니다.
 
 ## Sonar란?
 
@@ -22,7 +22,7 @@
 
 | 모듈 | 역할 | 상태 |
 |---|---|---|
-| **Sonar** | 소망 탐색 및 성장 방향 선택, Exploration Card 제공 | **MVP 구현 완료 (5단계 EDD 검증 예정)** |
+| **Sonar** | 소망 탐색 및 성장 방향 선택, Exploration Card 제공 | **MVP 완료 (1~6단계 완주, v0.3 개선 백로그 정리)** |
 | **Helm** *(이름 후보)* | 선택한 방향을 목표 및 성공 조건으로 명확화 | 2027년 1월 이후 검토 |
 | **Chamber** *(이름 후보)* | 목표 설정·실행·회고의 성장 사이클 기록 | 장기 구상 |
 
@@ -38,13 +38,15 @@
 
 ```text
 .
-├── docs/                       # v0.2 설계·평가·로드맵 문서 및 상세 Rubric
+├── docs/                       # v0.2 설계·평가·로드맵 문서, Stage 5 리포트 및 Stage 6 실사용 로그
 │   ├── VISION.md
 │   ├── DESIGN.md
 │   ├── EVALUATION.md
 │   ├── EVAL_RUBRIC_v0.2.md
 │   ├── TEST_CASES.md
-│   └── ROADMAP.md
+│   ├── ROADMAP.md
+│   ├── EVAL_REPORT_STAGE5.md   # Stage 5 8개 시나리오 EDD 평가 및 5건 개선·재검증 리포트
+│   └── STAGE6_REAL_USE_LOG.md  # Stage 6 실사용 V1~V4 평가 및 최종 회고 기록
 ├── src/
 │   ├── domain/                 # ADK 비종속 핵심 도메인 로직 (S1~S4)
 │   │   ├── state.ts            # 4가지 상태 모델 및 워크플로 전환 가드 (S1, S2)
@@ -56,11 +58,13 @@
 │   │   ├── tools.ts            # 상태 머신 및 카드 미리보기·저장 FunctionTools
 │   │   └── web_researcher.ts   # GOOGLE_SEARCH 전용 서브 에이전트 (출처 자동 전파)
 │   ├── eval/
-│   │   └── behavior_judge.ts   # B1~B4 Zod 구조화 AI Judge
+│   │   ├── behavior_judge.ts   # B1~B4 Zod 구조화 AI Judge
+│   │   └── scenarios.ts        # Stage 5 EDD 8개 시나리오(TC-001~003, NEW-001, EC-001~004)
 │   ├── scripts/
-│   │   └── verify_mvp_e2e.ts   # 단일 세션 E2E 통합 검증 스크립트
+│   │   ├── verify_mvp_e2e.ts   # 단일 세션 E2E 통합 검증 스크립트
+│   │   └── run_edd_eval.ts     # 8개 시나리오 병렬 EDD 평가 러너 (S1~S4 + B1~B4)
 │   └── tests/
-│       └── system_behavior.test.ts # S1~S4 결정론적 자동 테스트 (node:test)
+│       └── system_behavior.test.ts # S1~S4 결정론적 자동 테스트 (node:test, 18건)
 ├── cards/                      # 생성된 Exploration Card(.md) 저장 위치
 ├── SPIKE_LOG.md                # 3단계 Technical Spike(TS-1~TS-6) 검증 기록
 ├── .env.example                # 환경변수 템플릿 (실제 키는 로컬 .env에 설정)
@@ -83,6 +87,10 @@ npm run adk:run
 
 # 4) Sonar MVP 단일 세션 E2E 통합 검증 (임시 폴더 저장 + B1~B4 AI Judge)
 npm run verify:e2e
+
+# 5) Stage 5 전체 EDD 평가 스위트 실행 (8개 시나리오 병렬 검증, 특정 ID 필터 가능)
+npm run eval:edd
+# 예: npm run eval:edd -- TC-001 EC-004 --out report.md
 ```
 
 ## 로컬 환경 설정 및 보안 주의사항
