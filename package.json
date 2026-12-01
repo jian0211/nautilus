@@ -13,6 +13,7 @@
     "adk:web": "adk web src/agents",
     "build": "tsc",
     "verify:e2e": "npm run build && node --env-file=.env dist/scripts/verify_mvp_e2e.js",
+    "verify:design-gate": "npm run build && node dist/scripts/verify_design_gate.js",
     "eval:edd": "npm run build && node --env-file=.env dist/scripts/run_edd_eval.js"
   },
   "repository": {
