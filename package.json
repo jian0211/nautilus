@@ -20,6 +20,10 @@
     "hooks:install": "git config core.hooksPath .githooks",
     "tasks:lint": "npm run build && node dist/scripts/task_lint.js",
     "tasks:sync": "npm run build && node dist/scripts/github_task_sync.js",
+    "wt:create": "npm run build && node dist/scripts/worktree_manager.js create",
+    "wt:list": "npm run build && node dist/scripts/worktree_manager.js list",
+    "wt:clean": "npm run build && node dist/scripts/worktree_manager.js clean",
+    "proof:run": "npm run build && node dist/scripts/proof_of_work.js",
     "eval:edd": "npm run build && node --env-file=.env dist/scripts/run_edd_eval.js"
   },
   "repository": {
