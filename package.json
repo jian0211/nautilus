@@ -24,6 +24,7 @@
     "wt:list": "npm run build && node dist/scripts/worktree_manager.js list",
     "wt:clean": "npm run build && node dist/scripts/worktree_manager.js clean",
     "proof:run": "npm run build && node dist/scripts/proof_of_work.js",
+    "review:pr": "npm run build && node dist/scripts/pr_review_runner.js",
     "eval:edd": "npm run build && node --env-file=.env dist/scripts/run_edd_eval.js"
   },
   "repository": {
