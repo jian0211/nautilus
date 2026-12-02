@@ -76,14 +76,32 @@ export interface TaskSyncResult {
   };
 }
 
-interface RawGitHubIssueApiItem {
+interface RawGraphqlIssueNode {
   number?: unknown;
-  html_url?: unknown;
+  url?: unknown;
   body?: unknown;
   state?: unknown;
-  state_reason?: unknown;
-  pull_request?: unknown;
+  stateReason?: unknown;
 }
+
+interface RawGraphqlIssuesPage {
+  data?: {
+    repository?: {
+      issues?: {
+        nodes?: unknown;
+      };
+    };
+  };
+}
+
+const LIST_ISSUES_GRAPHQL = `query($owner: String!, $name: String!, $endCursor: String) {
+  repository(owner: $owner, name: $name) {
+    issues(first: 100, after: $endCursor, states: [OPEN, CLOSED]) {
+      nodes { number url body state stateReason }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+}`;
 
 function runGh(args: string[], stdinText?: string): string {
   return execFileSync('gh', args, {
@@ -103,42 +121,43 @@ export function createRealGitHubClient(): GitHubClient {
     },
 
     listIssues(repo: string): ExistingGitHubIssue[] {
+      const [owner, name] = repo.split('/');
       const raw = runGh([
         'api',
+        'graphql',
         '--paginate',
         '--slurp',
-        `repos/${repo}/issues?state=all&per_page=100`,
+        '-f',
+        `owner=${owner}`,
+        '-f',
+        `name=${name}`,
+        '-f',
+        `query=${LIST_ISSUES_GRAPHQL}`,
       ]);
       const parsed: unknown = JSON.parse(raw);
-      const pages = Array.isArray(parsed) ? parsed : [];
-      const flattened: RawGitHubIssueApiItem[] = [];
-      for (const page of pages) {
-        if (Array.isArray(page)) {
-          for (const item of page) {
-            if (item && typeof item === 'object') {
-              flattened.push(item as RawGitHubIssueApiItem);
-            }
-          }
-        }
-      }
-
+      const pages = Array.isArray(parsed) ? (parsed as RawGraphqlIssuesPage[]) : [];
       const issues: ExistingGitHubIssue[] = [];
-      for (const item of flattened) {
-        if ('pull_request' in item && item.pull_request !== undefined) {
-          continue;
+
+      for (const page of pages) {
+        const nodes = page?.data?.repository?.issues?.nodes;
+        if (!Array.isArray(nodes)) continue;
+        for (const rawNode of nodes) {
+          if (!rawNode || typeof rawNode !== 'object') continue;
+          const node = rawNode as RawGraphqlIssueNode;
+          if (typeof node.number !== 'number' || typeof node.url !== 'string') {
+            continue;
+          }
+          const state = node.state === 'CLOSED' ? 'closed' : 'open';
+          const stateReason =
+            typeof node.stateReason === 'string' ? node.stateReason.toLowerCase() : null;
+          issues.push({
+            number: node.number,
+            url: node.url,
+            body: typeof node.body === 'string' ? node.body : '',
+            state,
+            stateReason,
+          });
         }
-        if (typeof item.number !== 'number' || typeof item.html_url !== 'string') {
-          continue;
-        }
-        const state = item.state === 'closed' ? 'closed' : 'open';
-        const stateReason = typeof item.state_reason === 'string' ? item.state_reason : null;
-        issues.push({
-          number: item.number,
-          url: item.html_url,
-          body: typeof item.body === 'string' ? item.body : '',
-          state,
-          stateReason,
-        });
       }
       return issues;
     },

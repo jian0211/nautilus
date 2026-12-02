@@ -121,7 +121,7 @@ export interface TaskSyncResult {
 - **`gh` CLI 호출 계약** (모두 `execFileSync('gh', args)` 배열 전달, 셸 문자열 금지):
   - 저장소 확인: `gh repo view --json nameWithOwner --jq .nameWithOwner`
   - 프로젝트 Preflight: `gh project view <N> --owner <owner> --format json`
-  - 전체 이슈 조회(100건 초과 대응): `gh api --paginate --slurp "repos/<owner>/<repo>/issues?state=all&per_page=100"` → `pages.flat()` 후 `!('pull_request' in item)`만 추출 (`number`, `html_url`, `body ?? ''`, `state`, `state_reason`)
+  - 전체 이슈 조회(100건 초과 및 생성 직후 일관성 대응): `gh api graphql --paginate --slurp` (`repository.issues(states: [OPEN, CLOSED])`, PR 원천 제외, `state`/`stateReason` 소문자 정규화, `body ?? ''`)
   - 기존 라벨 조회: `gh label list --repo <repo> --limit 1000 --json name` → 누락 라벨만 `gh label create --repo <repo> --color <hex> --description <desc> -- <name>` (`--force` 금지!)
   - 이슈 생성: `gh issue create --repo <repo> --title <title> --body-file - [--label <l> ...]` (본문은 `stdin` 전달, 출력 URL에서 `#number` 파싱)
   - 칸반 보드 등록(멱등): `gh project item-add <N> --owner <owner> --url <issueUrl> --format json`
