@@ -20,6 +20,11 @@ raw-logs/
 transcripts/
 .adk/
 
+# Personal exploration cards (keep existing MVP example card only)
+cards/**
+!cards/.gitkeep
+!cards/2026-11-25-learning-retrieval-practice.md
+
 # OS & editor files
 .DS_Store
 Thumbs.db

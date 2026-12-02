@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "blockedCommandPatterns": [
+    {
+      "id": "rm_root_or_repo",
+      "pattern": "\\brm\\s+(?:-[a-z]*[rf][a-z]*\\s+)*(?:-[a-z]*r[a-z]*\\s+-[a-z]*f[a-z]*|-[a-z]*f[a-z]*\\s+-[a-z]*r[a-z]*|-[a-z]*(?:rf|fr)[a-z]*)\\s+(?:--\\s+)?(?:/(?:\\s|$)|\\.(?:/?(?:\\s|$))|\\*(?:\\s|$)|~(?:/?(?:\\s|$)))",
+      "reason": "루트 또는 작업 디렉터리 전체 강제 삭제(rm -rf)는 차단됩니다."
+    },
+    {
+      "id": "git_force_push",
+      "pattern": "\\bgit\\s+push\\b[^\\n]*(?:\\s--force(?:\\s|$|=)|\\s--force-with-lease\\b|\\s-[a-z]*f[a-z]*(?:\\s|$)|\\s\\+\\S+)",
+      "reason": "강제 푸시(git push --force / -f / +ref)는 차단됩니다."
+    },
+    {
+      "id": "git_reset_hard",
+      "pattern": "\\bgit\\s+reset\\b[^\\n]*--hard\\b",
+      "reason": "작업 이력을 파괴하는 git reset --hard는 차단됩니다."
+    },
+    {
+      "id": "git_hook_bypass",
+      "pattern": "\\bgit\\b[^\\n]*(?:--no-verify\\b|\\bcommit\\b[^\\n]*\\s-[a-z]*n[a-z]*(?:\\s|$)|core\\.hooksPath\\s*=)",
+      "reason": "로컬 Git 훅 우회(--no-verify, commit -n, core.hooksPath 변조)는 차단됩니다."
+    },
+    {
+      "id": "remote_script_pipe",
+      "pattern": "\\b(?:curl|wget)\\b[^\\n]*\\|\\s*(?:sh|bash|zsh)\\b",
+      "reason": "원격 스크립트를 셸로 직접 파이프 실행(curl/wget | sh)하는 명령은 차단됩니다."
+    },
+    {
+      "id": "inline_guard_env_bypass",
+      "pattern": "\\b(?:ALLOW_PROTECTED_CONFIG_CHANGE|ALLOW_TEST_DELETION)\\s*=",
+      "reason": "로컬에서 보호 설정/테스트 삭제 해제 환경변수를 인라인 주입하는 명령은 차단됩니다."
+    },
+    {
+      "id": "gh_pr_label_self_grant",
+      "pattern": "\\bgh\\s+pr\\s+edit\\b[^\\n]*--add-label\\b[^\\n]*(?:allow-config-change|allow-test-deletion)",
+      "reason": "허용 PR 라벨은 에이전트가 CLI로 자동 부여할 수 없으며 인간이 직접 부여해야 합니다."
+    }
+  ],
+  "blockedFilePatterns": [
+    {
+      "id": "env_secrets",
+      "pattern": "(?:^|/)\\.env(?:\\..+)?$",
+      "allowExact": [".env.example"],
+      "reason": "환경변수/API 키 파일(.env*)은 커밋할 수 없습니다."
+    },
+    {
+      "id": "private_keys",
+      "pattern": "\\.(?:pem|key|p12|pfx)$",
+      "reason": "인증서/개인키 파일은 커밋할 수 없습니다."
+    },
+    {
+      "id": "raw_conversation_logs",
+      "pattern": "(?:^|/)(?:logs|conversations|raw-logs|transcripts|\\.adk)/|\\.log$",
+      "reason": "원문 대화 로그 및 로컬 런타임 아티팩트는 커밋할 수 없습니다."
+    },
+    {
+      "id": "repo_specific_cards",
+      "pattern": "^cards/.+$",
+      "allowExact": [
+        "cards/.gitkeep",
+        "cards/2026-11-25-learning-retrieval-practice.md"
+      ],
+      "reason": "[저장소 특화 규칙 — 템플릿 이식 시 커스터마이징] 신규 개인 탐색 카드(cards/**)는 Public 저장소에 커밋할 수 없습니다."
+    }
+  ],
+  "protectedConfigPaths": [
+    ".github/workflows/",
+    ".agents/rules/",
+    ".githooks/",
+    ".agents/hooks.json",
+    "biome.json",
+    "package.json",
+    "tsconfig.json",
+    "src/scripts/hooks_config.ts",
+    "src/scripts/local_guard.ts",
+    "src/scripts/check_cheats.ts",
+    "src/scripts/verify_design_gate.ts"
+  ]
+}

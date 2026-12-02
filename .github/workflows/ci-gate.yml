@@ -1,0 +1,160 @@
+name: CI Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-gate-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run typecheck
+
+  lint:
+    name: Biome Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run lint
+
+  test:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm test
+
+  design-gate:
+    name: Design Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - name: Run design-gate verification
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            if [ -z "$PR_BASE_SHA" ]; then
+              echo "PR_BASE_SHA missing; falling back to --strict-approved (Fail-Closed)"
+              npm run verify:design-gate -- --strict-approved
+              exit 0
+            fi
+            if ! SRC_CHANGED="$(git diff --name-only "${PR_BASE_SHA}...HEAD" -- src/)"; then
+              echo "git diff failed; falling back to --strict-approved (Fail-Closed)"
+              npm run verify:design-gate -- --strict-approved
+              exit 0
+            fi
+            if [ -n "$SRC_CHANGED" ]; then
+              echo "src/** changes detected; enforcing --strict-approved"
+              npm run verify:design-gate -- --strict-approved
+            else
+              echo "Docs-only PR detected; running standard design-gate check"
+              npm run verify:design-gate
+            fi
+          else
+            echo "Push to main; enforcing --strict-approved"
+            npm run verify:design-gate -- --strict-approved
+          fi
+
+  cheat-guard:
+    name: Cheat & Policy Guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - name: Run cheat and policy guard
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          CHEAT_BASE_REF: ${{ github.event.pull_request.base.sha }}
+          ALLOW_PROTECTED_CONFIG_CHANGE: ${{ contains(github.event.pull_request.labels.*.name, 'allow-config-change') && '1' || '0' }}
+          ALLOW_TEST_DELETION: ${{ contains(github.event.pull_request.labels.*.name, 'allow-test-deletion') && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            npm run check:cheats -- --require-diff
+          else
+            npm run check:cheats
+          fi
+
+  ci-gate:
+    name: ci-gate
+    runs-on: ubuntu-latest
+    needs: [typecheck, lint, test, design-gate, cheat-guard]
+    if: always()
+    env:
+      RES_TYPECHECK: ${{ needs.typecheck.result }}
+      RES_LINT: ${{ needs.lint.result }}
+      RES_TEST: ${{ needs.test.result }}
+      RES_DESIGN_GATE: ${{ needs.design-gate.result }}
+      RES_CHEAT_GUARD: ${{ needs.cheat-guard.result }}
+    steps:
+      - name: Enforce Fail-Closed aggregation (reject skipped/cancelled/failure)
+        run: |
+          set -euo pipefail
+          echo "typecheck=${RES_TYPECHECK}"
+          echo "lint=${RES_LINT}"
+          echo "test=${RES_TEST}"
+          echo "design-gate=${RES_DESIGN_GATE}"
+          echo "cheat-guard=${RES_CHEAT_GUARD}"
+
+          FAILED=0
+          for pair in \
+            "typecheck:${RES_TYPECHECK}" \
+            "lint:${RES_LINT}" \
+            "test:${RES_TEST}" \
+            "design-gate:${RES_DESIGN_GATE}" \
+            "cheat-guard:${RES_CHEAT_GUARD}"; do
+            job="${pair%%:*}"
+            res="${pair#*:}"
+            if [ "$res" != "success" ]; then
+              echo "::error::Fail-Closed ci-gate rejected job '${job}' with status '${res}' (only 'success' is accepted)."
+              FAILED=1
+            fi
+          done
+
+          if [ "$FAILED" -ne 0 ]; then
+            exit 1
+          fi
+          echo "PASS: All 5 upstream jobs succeeded."

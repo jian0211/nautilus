@@ -9,11 +9,15 @@
   "scripts": {
     "test": "npm run build && node --test dist/tests/*.test.js",
     "typecheck": "tsc --noEmit",
+    "lint": "biome lint src",
     "adk:run": "adk run src/agents/sonar/agent.ts",
     "adk:web": "adk web src/agents",
     "build": "tsc",
     "verify:e2e": "npm run build && node --env-file=.env dist/scripts/verify_mvp_e2e.js",
     "verify:design-gate": "npm run build && node dist/scripts/verify_design_gate.js",
+    "check:cheats": "npm run build && node dist/scripts/check_cheats.js",
+    "guard:pre-commit": "npm run build && node dist/scripts/local_guard.js --pre-commit && node dist/scripts/check_cheats.js",
+    "hooks:install": "git config core.hooksPath .githooks",
     "eval:edd": "npm run build && node --env-file=.env dist/scripts/run_edd_eval.js"
   },
   "repository": {
@@ -32,6 +36,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
     "@google/adk-devtools": "^2.5.0",
     "typescript": "^7.0.2"
   }
