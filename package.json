@@ -18,6 +18,8 @@
     "check:cheats": "npm run build && node dist/scripts/check_cheats.js",
     "guard:pre-commit": "npm run build && node dist/scripts/local_guard.js --pre-commit && node dist/scripts/check_cheats.js",
     "hooks:install": "git config core.hooksPath .githooks",
+    "tasks:lint": "npm run build && node dist/scripts/task_lint.js",
+    "tasks:sync": "npm run build && node dist/scripts/github_task_sync.js",
     "eval:edd": "npm run build && node --env-file=.env dist/scripts/run_edd_eval.js"
   },
   "repository": {
