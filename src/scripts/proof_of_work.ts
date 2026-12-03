@@ -222,13 +222,21 @@ export function validateSafeOutPath(
     return { ok: false, error: '--out 경로가 비어 있습니다.' };
   }
 
-  if (fsSync.existsSync(trimmed)) {
+  try {
     const stat = fsSync.lstatSync(trimmed);
     if (stat.isSymbolicLink()) {
       return { ok: false, error: `--out 대상 파일은 심볼릭 링크일 수 없습니다: ${trimmed}` };
     }
     if (stat.isDirectory()) {
       return { ok: false, error: `--out 대상은 디렉터리가 아닌 파일 경로여야 합니다: ${trimmed}` };
+    }
+  } catch (err: unknown) {
+    const code = (err as NodeJS.ErrnoException | null)?.code;
+    if (code !== 'ENOENT') {
+      return {
+        ok: false,
+        error: `--out 대상 경로 검사 실패: ${err instanceof Error ? err.message : String(err)}`,
+      };
     }
   }
 

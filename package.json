@@ -25,6 +25,11 @@
     "wt:clean": "npm run build && node dist/scripts/worktree_manager.js clean",
     "proof:run": "npm run build && node dist/scripts/proof_of_work.js",
     "review:pr": "npm run build && node dist/scripts/pr_review_runner.js",
+    "learn:card": "npm run build && node dist/scripts/learning_digest.js card",
+    "learn:quiz": "npm run build && node dist/scripts/learning_digest.js quiz",
+    "learn:digest": "npm run build && node dist/scripts/learning_digest.js post-digest",
+    "doc:garden": "npm run build && node dist/scripts/doc_gardening.js",
+    "meta:eval": "npm run build && node dist/scripts/meta_eval.js",
     "eval:edd": "npm run build && node --env-file=.env dist/scripts/run_edd_eval.js"
   },
   "repository": {

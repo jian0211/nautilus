@@ -1,0 +1,85 @@
+name: Weekly Learning & Doc Gardening
+
+on:
+  schedule:
+    - cron: '0 0 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: weekly-gardening
+  cancel-in-progress: false
+
+jobs:
+  weekly-gardening:
+    name: Weekly Doc Gardening, Meta Eval & Quiz Digest
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Fetch origin/main history
+        run: git fetch --no-tags origin +main:refs/remotes/origin/main
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Run doc-gardening, meta-eval, and weekly quiz (capture exit codes)
+        id: diagnostics
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_REVIEW_MODEL: ${{ vars.GEMINI_REVIEW_MODEL }}
+        run: |
+          set -euo pipefail
+          GARDEN_EXIT=0
+          node dist/scripts/doc_gardening.js --out /tmp/doc-garden.md || GARDEN_EXIT=$?
+
+          META_EXIT=0
+          node dist/scripts/meta_eval.js --out /tmp/meta-eval.md || META_EXIT=$?
+
+          QUIZ_ARGS=(quiz --days 7 --out /tmp/weekly-quiz.md)
+          if [ -n "${GEMINI_API_KEY:-}" ]; then
+            QUIZ_ARGS+=(--with-gemini)
+          fi
+          QUIZ_EXIT=0
+          node dist/scripts/learning_digest.js "${QUIZ_ARGS[@]}" || QUIZ_EXIT=$?
+
+          echo "garden_exit=${GARDEN_EXIT}" >> "$GITHUB_OUTPUT"
+          echo "meta_exit=${META_EXIT}" >> "$GITHUB_OUTPUT"
+          echo "quiz_exit=${QUIZ_EXIT}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish idempotent weekly digest issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_SLUG: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          node dist/scripts/learning_digest.js post-digest \
+            --garden-file /tmp/doc-garden.md \
+            --meta-file /tmp/meta-eval.md \
+            --quiz-file /tmp/weekly-quiz.md \
+            --repo "${REPO_SLUG}" \
+            --apply
+
+      - name: Propagate diagnostic failure alarm
+        env:
+          GARDEN_EXIT: ${{ steps.diagnostics.outputs.garden_exit }}
+          META_EXIT: ${{ steps.diagnostics.outputs.meta_exit }}
+          QUIZ_EXIT: ${{ steps.diagnostics.outputs.quiz_exit }}
+        run: |
+          set -euo pipefail
+          echo "garden_exit=${GARDEN_EXIT}, meta_exit=${META_EXIT}, quiz_exit=${QUIZ_EXIT}"
+          if [ "${GARDEN_EXIT}" -ne 0 ] || [ "${META_EXIT}" -ne 0 ] || [ "${QUIZ_EXIT}" -ne 0 ]; then
+            echo "::error::Weekly doc-gardening / meta-eval / quiz diagnostic failed (details posted to weekly digest issue)."
+            exit 1
+          fi

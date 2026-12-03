@@ -78,6 +78,9 @@
     "src/scripts/verify_design_gate.ts",
     ".coderabbit.yaml",
     "src/scripts/pr_review_policy.ts",
-    "src/scripts/pr_review_runner.ts"
+    "src/scripts/pr_review_runner.ts",
+    "src/scripts/learning_digest.ts",
+    "src/scripts/doc_gardening.ts",
+    "src/scripts/meta_eval.ts"
   ]
 }
