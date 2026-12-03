@@ -547,6 +547,9 @@ export async function runProofOfWork(
   };
 }
 
+export const PROOF_CLI_USAGE =
+  '사용법: npm run proof:run -- [--scripts s1,s2] [--strict-clean] [--out /tmp/proof.md]';
+
 export function parseProofCliArgs(
   argv: string[],
 ): { ok: true; options: ProofOfWorkOptions } | { ok: false; error: string } {
@@ -577,7 +580,7 @@ export function parseProofCliArgs(
       outPath = val;
       i += 1;
     } else {
-      return { ok: false, error: `알 수 없는 플래그 (Fail-Closed): ${arg}` };
+      return { ok: false, error: `알 수 없는 플래그 (Fail-Closed): ${arg} (${PROOF_CLI_USAGE})` };
     }
   }
 

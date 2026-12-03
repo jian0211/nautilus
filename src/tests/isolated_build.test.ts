@@ -291,7 +291,13 @@ describe('Stage 03 Isolated Build: proof_of_work', () => {
 
       // CLI parsing checks
       assert.equal(parseProofCliArgs(['--scripts', 'typecheck,,lint']).ok, false);
-      assert.equal(parseProofCliArgs(['--unknown']).ok, false);
+      const unknownFlag = parseProofCliArgs(['--unknown']);
+      assert.equal(unknownFlag.ok, false);
+      if (!unknownFlag.ok) {
+        assert.ok(unknownFlag.error.includes('--scripts'));
+        assert.ok(unknownFlag.error.includes('--strict-clean'));
+        assert.ok(unknownFlag.error.includes('--out'));
+      }
       assert.equal(parseProofCliArgs(['--scripts', 'typecheck,lint', '--strict-clean']).ok, true);
     } finally {
       await fs.rm(parentDir, { recursive: true, force: true });
