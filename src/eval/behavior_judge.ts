@@ -27,7 +27,7 @@ export const CriterionEvalSchema = z.object({
 });
 
 /**
- * docs/EVAL_RUBRIC_v0.2.md 기준 에이전트 행동(B1~B4) AI Judge 구조화 결과.
+ * docs/product/goal-explorer/EVALUATION.md 기준 에이전트 행동(B1~B4) AI Judge 구조화 결과.
  * 원칙: 종합 점수나 합격률(%) 필드를 두지 않고 PASS / FAIL / 미확인 + 실제 대화 근거만 기록한다.
  */
 export const BehaviorEvalReportSchema = z.object({

@@ -169,7 +169,7 @@ function renderMarkdownReport(results: ScenarioEvaluationResult[]): string {
     '# Sonar MVP — Stage 5 EDD 평가 리포트',
     '',
     `- 실행 일시: ${executedDate}`,
-    `- 평가 기준: \`docs/product/EVAL_RUBRIC_v0.2.md\` (정량 종합 점수·합격률 배제, PASS / FAIL / 미확인 + 실제 근거 기록)`,
+    `- 평가 기준: \`docs/product/goal-explorer/EVALUATION.md\` (정량 종합 점수·합격률 배제, PASS / FAIL / 미확인 + 실제 근거 기록)`,
     `- 실행 모델: \`${results[0]?.model ?? 'gemini-flash-latest'}\` (Judge: \`${results[0]?.judgeModel ?? 'gemini-flash-latest'}\`)`,
     `- 실행 시나리오: ${results.map((r) => r.scenarioId).join(', ')} (총 ${results.length}건)`,
     '',

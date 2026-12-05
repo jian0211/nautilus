@@ -1,7 +1,7 @@
 # Sonar MVP — Stage 5 EDD 평가 및 개선 리포트
 
 - **평가일**: 2026-11-25
-- **평가 기준**: [`EVAL_RUBRIC_v0.2.md`](./EVAL_RUBRIC_v0.2.md) (정량 종합 점수·합격률 배제, `PASS` / `FAIL` / `미확인` + 실제 근거 기록)
+- **평가 기준**: [`EVALUATION.md`](../EVALUATION.md) (정량 종합 점수·합격률 배제, `PASS` / `FAIL` / `미확인` + 실제 근거 기록)
 - **실행 모델**: `gemini-flash-latest` (AI Judge: `gemini-flash-latest`)
 - **평가 도구**: `npm test` (`S1~S4` 결정론적 단위 테스트 18건) + `npm run eval:agent` (8개 멀티턴 시나리오 E2E + `B1~B4` AI Judge)
 
@@ -86,6 +86,6 @@
 
 ## 4. 한계 및 사용자 수동 검토 항목 (6단계 인계)
 
-- **AI Judge의 한계**: 본 리포트의 `B1~B4` 판정은 AI Judge(`sonar_behavior_judge`) 결과이며, [`EVALUATION.md`](./EVALUATION.md) 원칙에 따라 **사용자 가치(`V1~V4`)는 포함하지 않았습니다.**
+- **AI Judge의 한계**: 본 리포트의 `B1~B4` 판정은 AI Judge(`sonar_behavior_judge`) 결과이며, [`EVALUATION.md`](../EVALUATION.md) 원칙에 따라 **사용자 가치(`V1~V4`)는 포함하지 않았습니다.**
 - **외부 출처 내용 타당성(`B4` 수동 검토)**: `S3`에서 실제 Google Search Grounding redirect URI 존재 및 미조작 여부는 검증되었으나, 각 출처 페이지가 실제 주장을 충실히 뒷받침하는지(예: `TC-001`의 `anthropic.com`, `NEW-001`의 `diataxis.fr` 외 일반 블로그 출처의 품질)는 6단계 실사용 중 사용자가 직접 점검합니다.
 - **다음 단계**: [`REAL_USE_LOG.md`](./REAL_USE_LOG.md)를 사용해 실제 본인 소망 2~3개로 에이전트를 사용하고 `V1~V4` 평가와 최종 회고를 기록합니다.

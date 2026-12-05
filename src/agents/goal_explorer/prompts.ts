@@ -8,7 +8,7 @@ import { readSonarState } from './tools.js';
 
 /**
  * Sonar MVP 동적 시스템 지침 (InstructionProvider).
- * docs/VISION.md, docs/DESIGN.md v0.2, docs/EVAL_RUBRIC_v0.2.md 및 TS-1~TS-6 교훈을 통합 반영한다.
+ * docs/product/VISION.md, docs/product/goal-explorer/DESIGN.md, docs/product/goal-explorer/EVALUATION.md 및 TS-1~TS-6 교훈을 통합 반영한다.
  */
 export function buildSonarInstruction(context: ReadonlyContext): string {
   const state = readSonarState(context);
