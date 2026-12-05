@@ -1,6 +1,7 @@
 # ADR-XXXX: <결정 제목>
 
 - **Status**: `Template` *(실문서 작성 시 `proposed` | `accepted` | `rejected` | `deprecated` | `superseded by ADR-YYYY` 중 하나로 교체)*
+- **Domain**: `<dev-system | product>`
 - **Date**: `YYYY-MM-DD`
 - **Deciders**: `Tech Lead (Human)`
 
