@@ -93,13 +93,13 @@ class InMemoryPrCommentClient implements PrCommentClient {
 }
 
 describe('Stage 05 — Risk Tier Classification (Fail-Safe + Tier 1 Whitelist)', () => {
-  it('classifies protected configs, .coderabbit.yaml, .github/, .agents/rules/, and case-insensitive security paths as tier-3', async () => {
+  it('classifies protected configs, .github/, .agents/rules/, and case-insensitive security paths as tier-3', async () => {
     const loaded = await loadHooksConfig(REPO_ROOT);
     assert.equal(loaded.ok, true, loaded.ok ? '' : loaded.error);
     if (!loaded.ok) return;
 
     const tier3Samples: PrChangedFile[][] = [
-      [{ path: '.coderabbit.yaml', status: 'M', additions: 2, deletions: 1 }],
+      [{ path: '.agents/hooks.json', status: 'M', additions: 2, deletions: 1 }],
       [{ path: 'src/scripts/pr_review_policy.ts', status: 'M', additions: 5, deletions: 2 }],
       [{ path: '.github/workflows/pr-review.yml', status: 'A', additions: 30, deletions: 0 }],
       [{ path: '.agents/rules/design_gate_rules.md', status: 'M', additions: 1, deletions: 1 }],
@@ -626,18 +626,16 @@ describe('Stage 05 — Comment Spoofing, State Marker Corruption & Runner Integr
   });
 });
 
-describe('Stage 05 — .coderabbit.yaml Static Contract & CLI Fail-Closed', () => {
-  it('validates .coderabbit.yaml v2 schema comment, ko-KR language, and negated path_filters', async () => {
-    const content = await fs.readFile(path.join(REPO_ROOT, '.coderabbit.yaml'), 'utf8');
-    assert.equal(
-      content.includes('https://coderabbit.ai/integrations/schema.v2.json'),
-      true,
+describe('Stage 05 — pr-review.yml Static Contract & CLI Fail-Closed', () => {
+  it('validates .github/workflows/pr-review.yml pull_request trigger, concurrency lock, and review:pr invocation', async () => {
+    const content = await fs.readFile(
+      path.join(REPO_ROOT, '.github', 'workflows', 'pr-review.yml'),
+      'utf8',
     );
-    assert.equal(/^\s*language:\s*ko-KR\s*$/m.test(content), true);
-    assert.equal(content.includes('"!dist/**"'), true);
-    assert.equal(content.includes('"!package-lock.json"'), true);
-    assert.equal(content.includes('"!outputs/**"'), true);
-    assert.equal(content.includes('"!.adk/**"'), true);
+    assert.equal(content.includes('pull_request:'), true);
+    assert.equal(content.includes('pull_request_target'), false);
+    assert.equal(content.includes('cancel-in-progress: false'), true);
+    assert.equal(content.includes('npm run review:pr'), true);
   });
 
   it('rejects invalid CLI flags, missing --pr with --post-comment, and in-repo --out path (Fail-Closed)', async () => {

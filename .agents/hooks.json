@@ -76,7 +76,6 @@
     "src/scripts/local_guard.ts",
     "src/scripts/check_cheats.ts",
     "src/scripts/verify_design_gate.ts",
-    ".coderabbit.yaml",
     "src/scripts/pr_review_policy.ts",
     "src/scripts/pr_review_runner.ts",
     "src/scripts/learning_digest.ts",
