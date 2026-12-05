@@ -137,7 +137,7 @@ export const SKILL_TRIGGER_CASES: readonly TriggerRegressionCase[] = [
   },
   {
     id: 'TR-07',
-    prompt: 'CodeRabbit OSS랑 Paid Gemini 교차 PR 리뷰 돌리고 Blind Review 질문 3개 확인하자',
+    prompt: 'Paid Gemini 자동 AI PR 리뷰 게이트 돌리고 Blind Review 질문 3개 확인하자',
     expectedSkill: 'pr-review-gate',
   },
   {
