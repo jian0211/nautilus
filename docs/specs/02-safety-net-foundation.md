@@ -2,9 +2,9 @@
 
 - **상태**: `Approved` *(Gate 1 독립 Pro 레드팀 2차 재감사 `PASS`, blocker 0건 + 인간 최종 승인 GO: 2026-12-01)*
 - **대상 단계**: `루트 가이드(AGENTS.md) + 로컬 가드(hooks.json/pre-commit) + Fail-Closed CI(ci-gate)`
-- **상위 요구사항 요약**: 1인 AI-Native 개발 환경의 기반으로서 ① 100줄 이내 루트 가이드(`AGENTS.md`)와 `.agents/` 분리, ② 로컬 위험 명령·민감 파일(`cards/`, `.env`, 로그) 1차 차단, ③ 타입체크·린트·테스트·치트 탐지(`as any`, `@ts-ignore`, `biome-ignore`, 테스트 스킵/삭제, 보호 설정 무단 수정)를 수행하고 `skipped`를 불합격 처리하는 단일 집계 CI 게이트(`ci-gate`)를 구축한다.
+- **상위 요구사항 요약**: 1인 AI-Native 개발 환경의 기반으로서 ① 100줄 이내 루트 가이드(`AGENTS.md`)와 `.agents/` 분리, ② 로컬 위험 명령·민감 파일(`outputs/`, `.env`, 로그) 1차 차단, ③ 타입체크·린트·테스트·치트 탐지(`as any`, `@ts-ignore`, `biome-ignore`, 테스트 스킵/삭제, 보호 설정 무단 수정)를 수행하고 `skipped`를 불합격 처리하는 단일 집계 CI 게이트(`ci-gate`)를 구축한다.
 - **적용 범위**: `jian0211/nautilus` 저장소 (향후 범용 템플릿 분리 가능하도록 제품 로직과 분리, 저장소 특화 민감 경로는 설정으로 격리)
-- **제외 범위 (Non-Goals)**: GitHub Projects v2 칸반/이슈 자동화, Git Worktree 자동화 및 Showboat 실행 증명, 교차 AI PR 리뷰·Auto-Merge, 주간 퀴즈·`/learn`·`doc-gardening`, 이미 공개 커밋된 `cards/2026-11-25-learning-retrieval-practice.md`의 Git 히스토리 강제 재작성(force-push)
+- **제외 범위 (Non-Goals)**: GitHub Projects v2 칸반/이슈 자동화, Git Worktree 자동화 및 Showboat 실행 증명, 교차 AI PR 리뷰·Auto-Merge, 주간 퀴즈·`/learn`·`doc-gardening`, 과거 Git 히스토리 강제 재작성(force-push)
 
 ---
 
@@ -13,10 +13,10 @@
 | 파일 경로 | 단일 책임 및 역할 |
 |---|---|
 | `AGENTS.md` | 저장소 루트 진입 가이드 (100줄 이내 엄수: 디렉터리 목차, 초기 설정 `npm run hooks:install`, 핵심 명령어, 하드 금지 규칙만 기재) |
-| `.agents/hooks.json` | 로컬 1차 차단 및 보호 경로 선언 파일 (위험 셸 명령 패턴, 커밋 금지 민감 파일 패턴, 보호 대상 설정 경로 정의; 저장소 특화 `cards/` 규칙은 별도 ID로 구분해 템플릿 이식 시 쉽게 커스터마이징 가능) |
+| `.agents/hooks.json` | 로컬 1차 차단 및 보호 경로 선언 파일 (위험 셸 명령 패턴, 커밋 금지 민감 파일 패턴, 보호 대상 설정 경로 정의; 저장소 특화 `outputs/` 규칙은 별도 ID로 구분해 템플릿 이식 시 쉽게 커스터마이징 가능) |
 | `.githooks/pre-commit` | 실행 권한(`100755`)을 가진 Git 훅; `git rev-parse --show-toplevel`로 루트 이동 후 `npm run guard:pre-commit` 실행 |
-| `biome.json` | `@biomejs/biome` v2 설정 파일 (`src/**` 린트 대상, 기존 Sonar MVP 코드 스타일 `space/2/single/100` 및 `noNonNullAssertion: off` 호환) |
-| `.gitignore` | `cards/**` 제외(`!cards/.gitkeep`, `!cards/2026-11-25-learning-retrieval-practice.md`만 예외) 및 `.env`/원문 로그 제외 유지 |
+| `biome.json` | `@biomejs/biome` v2 설정 파일 (`src/**` 린트 대상, 기존 에이전트 코드 스타일 `space/2/single/100` 및 `noNonNullAssertion: off` 호환) |
+| `.gitignore` | `outputs/**` 제외(`!outputs/goal-explorations/`, `!outputs/goal-explorations/.gitkeep`만 예외) 및 `.env`/원문 로그 제외 유지 |
 | `src/scripts/hooks_config.ts` | 이미 설치된 `zod`로 `.agents/hooks.json` 스키마 검증, 정규식 컴파일, `allowExact`·`protectedConfigPaths` 매칭을 일원화하는 공용 모듈 |
 | `src/scripts/local_guard.ts` | `hooks_config.ts`를 사용해 ① 위험 셸 명령 검사(`--check-cmd <cmd>`) ② Git 스테이징 파일 민감정보 검사(`--pre-commit`)를 수행하는 결정론적 CLI |
 | `src/scripts/check_cheats.ts` | TypeScript 경량 어휘 스캐너(주석 vs 코드 분리)로 치트 패턴 탐지, `AGENTS.md` 줄 수 검증, `hooks.json` 검증, 그리고 `--require-diff` 시 3-dot Git Diff 기반 테스트 파일 삭제·보호 설정 변경 탐지를 수행하는 Fail-Closed 검사기 |
@@ -38,7 +38,7 @@ export interface HooksConfig {
     reason: string;
   }>;
   blockedFilePatterns: Array<{
-    id: string;            // 예: "env_secrets", "repo_specific_cards"
+    id: string;            // 예: "env_secrets", "repo_specific_outputs"
     pattern: string;       // POSIX `/` 상대경로 대상 RegExp (`i` 플래그로 컴파일 — `.ENV` 등 대소문자 우회 차단)
     allowExact?: string[]; // 해당 패턴 내부에서만 유효한 정확 일치 예외 경로(POSIX 상대경로, 대소문자 무시 비교)
     reason: string;
@@ -130,7 +130,7 @@ export interface CheatCheckResult {
 ## 3. 예외 · 실패 · 중단 및 롤백 / 차단 조건 (Exceptions, Failures & Rollback)
 
 ### 3.1 Fail-Closed 차단 조건
-1. **민감 파일 스테이징 차단 (`local_guard --pre-commit`)**: `.env`, `.env.*`(`.env.example` 제외), `cards/**`(`cards/.gitkeep`, `cards/2026-11-25-learning-retrieval-practice.md` 제외), `*.pem`/`*.key`, 원문 로그(`logs/`, `conversations/`, `raw-logs/`, `transcripts/`, `.adk/`) 스테이징 시 `exit 1`.
+1. **민감 파일 스테이징 차단 (`local_guard --pre-commit`)**: `.env`, `.env.*`(`.env.example` 제외), `outputs/**`(`outputs/.gitkeep`, `outputs/goal-explorations/.gitkeep` 제외), `*.pem`/`*.key`, 원문 로그(`logs/`, `conversations/`, `raw-logs/`, `transcripts/`, `.adk/`) 스테이징 시 `exit 1`.
 2. **위험 셸 명령 차단 (`local_guard --check-cmd`)**: `rm` 강제 루트 삭제(`rm -rf /`, `rm -fr /`, `rm -r -f`), 강제 푸시(`git push -f`, `--force`, `+main`), `git reset --hard`, 훅 우회(`--no-verify`, `git commit -n`, `core.hooksPath=`), 원격 스크립트 파이프(`curl|wget ... | sh|bash|zsh`), 인라인 가드 우회(`ALLOW_PROTECTED_CONFIG_CHANGE=`, `ALLOW_TEST_DELETION=`, `gh pr edit ... --add-label`) 탐지 및 빈 인자/미지원 플래그 시 `exit 1`.
 3. **치트·규약·Diff 위반 차단 (`check_cheats`)**: 어휘 스캐너 위반, `AGENTS.md` 누락/100줄 초과, `hooks.json` Zod/정규식 오류, `--require-diff` 기준 SHA 오류, 승인 라벨 없는 테스트 삭제/이탈(`^src/tests/[^/]+\.test\.ts$` 삭제 또는 해당 패턴 밖으로 이름·폴더 변경) 또는 `protectedConfigPaths` 수정 시 `exit 1`.
 4. **CI 집계 차단 (`ci-gate`)**: 선행 5개 잡 중 하나라도 `'success'`가 아니면(`skipped` 포함) `exit 1`.
@@ -147,7 +147,7 @@ export interface CheatCheckResult {
 1. **결정론적 단위 테스트 (`npm test`)**:
    - `src/tests/safety_net.test.ts`로 아래 항목을 `node:test` + `os.tmpdir()` 임시 Git 저장소에서 자동 검증:
      - `hooks_config`: 유효/무효 JSON, 잘못된 정규식, `allowExact` 패턴별 격리, `protectedConfigPaths` prefix/exact 매칭
-     - `local_guard`: 위험 명령 변형(`-n`, `-fr`, `core.hooksPath=`, 인라인 env 우회 등) 차단, 빈 인자 Fail-Closed, 한글 파일명(`cards/내카드.md`)·대문자(`.ENV`)·`git rm` 삭제 허용 테스트
+     - `local_guard`: 위험 명령 변형(`-n`, `-fr`, `core.hooksPath=`, 인라인 env 우회 등) 차단, 빈 인자 Fail-Closed, 한글 파일명(`outputs/goal-explorations/내기록.md`)·대문자(`.ENV`)·`git rm` 삭제 허용 테스트
      - `check_cheats`: 주석 내 `@ts-ignore`/`@ts-nocheck`/`biome-ignore-all` 차단 vs 문자열 리터럴 무오탐, 코드 내 `as\nany`/`: any`/`it.skip`/`{ skip: true }`/`t.skip()` 차단, `AGENTS.md` 100줄(EOF `\n` 포함) 통과 vs 101줄 차단, 3-dot Diff에서 테스트 삭제·rename·보호 설정 수정 차단 및 `ALLOW_*` 허용 플래그, `--require-diff` 빈/0000 SHA Fail-Closed
 2. **로컬 통합 검증**:
    - `npm run typecheck`, `npm run lint`, `npm test`, `npm run verify:design-gate -- --strict-approved`, `npm run check:cheats`, `npm run hooks:install` 및 `.githooks/pre-commit` 파일 모드(`100755`) 확인

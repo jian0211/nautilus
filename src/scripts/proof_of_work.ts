@@ -16,8 +16,8 @@ export const DEFAULT_PROOF_SCRIPTS = [
 
 export const FORBIDDEN_PROOF_SCRIPTS = new Set([
   'proof:run',
-  'wt:create',
-  'wt:clean',
+  'worktree:create',
+  'worktree:clean',
   'tasks:sync',
 ]);
 

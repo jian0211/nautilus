@@ -430,23 +430,23 @@ export function sanitizeCardSlug(raw: string): string {
 }
 
 /**
- * Exploration Card Markdown을 대화 원문 로그와 분리된 지정 폴더(기본 cards/)에 저장한다.
+ * Exploration Card Markdown을 대화 원문 로그와 분리된 지정 폴더(기본 outputs/goal-explorations/)에 저장한다.
  */
 export async function saveExplorationCardMarkdown(
   card: ExplorationCard,
-  cardsDir = process.env.SONAR_CARDS_DIR
-    ? path.resolve(process.env.SONAR_CARDS_DIR)
-    : path.resolve(process.cwd(), 'cards'),
+  outputDir = process.env.GOAL_EXPLORATIONS_DIR
+    ? path.resolve(process.env.GOAL_EXPLORATIONS_DIR)
+    : path.resolve(process.cwd(), 'outputs', 'goal-explorations'),
 ): Promise<{ filePath: string; markdown: string; summaryMarkdown: string }> {
   const markdown = renderExplorationCardMarkdown(card);
   const summaryMarkdown = renderExplorationCardSummary(card);
-  await fs.mkdir(cardsDir, { recursive: true });
+  await fs.mkdir(outputDir, { recursive: true });
   const fileName = `${sanitizeCardSlug(card.cardId)}.md`;
-  const filePath = path.resolve(cardsDir, fileName);
+  const filePath = path.resolve(outputDir, fileName);
 
-  const relative = path.relative(cardsDir, filePath);
+  const relative = path.relative(outputDir, filePath);
   if (relative.startsWith('..') || path.isAbsolute(relative)) {
-    throw new Error(`Invalid card output path outside cards directory: ${filePath}`);
+    throw new Error(`Invalid output path outside goal-explorations directory: ${filePath}`);
   }
 
   await fs.writeFile(filePath, markdown, 'utf-8');

@@ -20,10 +20,10 @@ raw-logs/
 transcripts/
 .adk/
 
-# Personal exploration cards (keep existing MVP example card only)
-cards/**
-!cards/.gitkeep
-!cards/2026-11-25-learning-retrieval-practice.md
+# Personal agent runtime outputs (keep folder placeholder only)
+outputs/**
+!outputs/goal-explorations/
+!outputs/goal-explorations/.gitkeep
 
 # OS & editor files
 .DS_Store

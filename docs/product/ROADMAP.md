@@ -6,11 +6,11 @@
 | 단계 | 작업 | 상태 |
 |---|---|---|
 | 1 | 설계 합의 및 문서화 | 완료 (`VISION`, `DESIGN`, `EVALUATION`, `TEST_CASES`, `ROADMAP`) |
-| 2 | 평가 데이터 준비: 세 사례를 검증 가능한 입력으로 구성, 상세 Rubric 확정 | 완료 (`docs/EVAL_RUBRIC_v0.2.md`) |
-| 3 | Technical Spike: ADK Web에서 Gemini 1개 실행, 검색, 상태, 반복 탐색, 평가 실행 검증 | 완료 (`SPIKE_LOG.md`, TS-1~TS-6) |
-| 4 | 최소 구현: 맥락 이해부터 탐색, 선택, Markdown 카드까지 한 세션 연결 | 완료 (`src/agents/sonar/`, `src/domain/`, `verify:e2e`) |
-| 5 | EDD 평가 및 개선: 기존 사례와 새 입력, 실패 상황 검증 | 완료 (`docs/EVAL_REPORT_STAGE5.md`, 8개 시나리오 검증·5건 개선·재검증 완료) |
-| 6 | 실사용 2~3개 소망 및 회고 | 완료 (`docs/STAGE6_REAL_USE_LOG.md` — `RU-001` 실사용 `V1~V4` 전원 충족 및 최종 회고 완료; 추가 소망은 필요 시 계속 활용) |
+| 2 | 평가 데이터 준비: 세 사례를 검증 가능한 입력으로 구성, 상세 Rubric 확정 | 완료 (`docs/product/EVAL_RUBRIC_v0.2.md`) |
+| 3 | Technical Spike: ADK Web에서 Gemini 1개 실행, 검색, 상태, 반복 탐색, 평가 실행 검증 | 완료 (`docs/product/SPIKE_LOG.md`, TS-1~TS-6) |
+| 4 | 최소 구현: 맥락 이해부터 탐색, 선택, Markdown 카드까지 한 세션 연결 | 완료 (`src/agents/goal_explorer/`, `src/domain/`, `verify:e2e`) |
+| 5 | EDD 평가 및 개선: 기존 사례와 새 입력, 실패 상황 검증 | 완료 (`docs/product/EVAL_REPORT.md`, 8개 시나리오 검증·5건 개선·재검증 완료) |
+| 6 | 실사용 2~3개 소망 및 회고 | 완료 (`docs/product/REAL_USE_LOG.md` — `RU-001` 실사용 `V1~V4` 전원 충족 및 최종 회고 완료; 추가 소망은 필요 시 계속 활용) |
 
 ## Technical Spike — 제안 작업 단위
 1. 공식 ADK TS 문서와 현재 Node 버전, 패키지, API 키 환경변수 확인.
@@ -44,4 +44,4 @@
 Define Eval → Build → Use → Evaluate → Reflection. 회고 결과를 다음 개발 판단에 반영한다. Helm은 Sonar 이후, 2027년 1월부터 검토하며 Chamber는 이후 구상한다.
 
 ## Sonar MVP 완료 및 다음 단계 인계
-Sonar MVP 1~6단계가 모두 완료되었다([`docs/EVAL_REPORT_STAGE5.md`](./EVAL_REPORT_STAGE5.md), [`docs/STAGE6_REAL_USE_LOG.md`](./STAGE6_REAL_USE_LOG.md), [`cards/2026-11-25-learning-retrieval-practice.md`](../cards/2026-11-25-learning-retrieval-practice.md)). 향후 필요에 따라 Sonar v0.3 응답 속도·토큰 가시성 개선을 진행하거나, 2027년 1월 이후 저장된 Exploration Card를 입력으로 사용하는 후속 모듈 **Helm** 설계를 검토한다.
+Sonar MVP 1~6단계가 모두 완료되었다([`EVAL_REPORT.md`](./EVAL_REPORT.md), [`REAL_USE_LOG.md`](./REAL_USE_LOG.md), [`examples/goal-exploration-sample.md`](../../examples/goal-exploration-sample.md)). 향후 필요에 따라 응답 속도·토큰 가시성 개선을 진행하거나, 2027년 1월 이후 저장된 Exploration Card를 입력으로 사용하는 후속 모듈 **Helm** 설계를 검토한다.

@@ -7,7 +7,7 @@ reviews:
   path_filters:
     - "!dist/**"
     - "!package-lock.json"
-    - "!cards/**"
+    - "!outputs/**"
     - "!.adk/**"
   auto_review:
     enabled: true

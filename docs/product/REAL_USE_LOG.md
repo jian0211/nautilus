@@ -1,29 +1,29 @@
 # Sonar MVP — Stage 6 실사용 및 회고 기록
 
 - **목적**: 실제 본인의 소망 2~3개로 Sonar MVP를 직접 사용하고, **사용자 가치(`V1~V4`)**와 **출처 내용 타당성(`B4`)**을 본인 기준으로 평가·회고한다.
-- **원칙** ([`docs/EVALUATION.md`](./EVALUATION.md), [`docs/EVAL_RUBRIC_v0.2.md`](./EVAL_RUBRIC_v0.2.md)):
+- **원칙** ([`EVALUATION.md`](./EVALUATION.md), [`EVAL_RUBRIC_v0.2.md`](./EVAL_RUBRIC_v0.2.md)):
   - AI가 `V1~V4`를 대신 판정하지 않으며, 변화가 없다는 응답도 그대로 기록한다.
   - 정량 종합 점수나 합격률(%)을 도입하지 않고 `충족` / `부분 충족` / `미충족` / `미확인`과 실제 사유를 남긴다.
-  - 회고 결과는 자동 구현과 분리해 다음 개발 판단(Sonar 개선 vs Helm 착수)에 반영한다.
+  - 회고 결과는 자동 구현과 분리해 다음 개발 판단(에이전트 개선 vs Helm 착수)에 반영한다.
 
 ---
 
 ## 0. 실사용 실행 전 체크리스트
 
-1. **보안·데이터 정책 확인** ([`SPIKE_LOG.md`](../SPIKE_LOG.md) TS-1 참고):
+1. **보안·데이터 정책 확인** ([`SPIKE_LOG.md`](./SPIKE_LOG.md) TS-1 참고):
    - `.env`에 유료 티어(Cloud Billing 연결) `GEMINI_API_KEY` 설정 확인
    - AI Studio `Generate Content API` 로깅 비활성화 및 `Contributor Tier` 미활성화 유지
    - 지나치게 민감한 개인정보(실명, 계좌번호, 정확한 급여/지출 수치 등)는 필요 범위로 축약해 입력
 2. **에이전트 실행**:
    ```bash
-   # 브라우저 UI로 대화하기 (권장 — 드롭다운에서 sonar 선택)
+   # 브라우저 UI로 대화하기 (권장 — 드롭다운에서 goal_explorer 선택)
    npm run adk:web
 
    # 또는 터미널 CLI로 대화하기
    npm run adk:run
    ```
-3. **생성된 카드 확인**:
-   - 사용자가 최종 확인·저장한 Exploration Card는 [`cards/`](../cards) 디렉터리에 `.md` 파일로 저장됩니다.
+3. **생성된 결과물 확인**:
+   - 사용자가 최종 확인·저장한 Exploration Card는 [`outputs/goal-explorations/`](../../outputs/goal-explorations) 디렉터리에 `.md` 파일로 저장됩니다.
 
 ---
 
@@ -34,7 +34,7 @@
 - **일시**: `2026-11-25`
 - **소요 시간**: `약 11분 37초 (총 7턴, 23:29:52 ~ 23:41:29)` *(참고용 기록, 30분은 절대 합격 기준 아님)*
 - **최초 소망**: `공부를 잘하고 싶고 나만의 효율적인 공부 스타일을 찾고 싶음`
-- **저장된 Exploration Card**: [`cards/2026-11-25-learning-retrieval-practice.md`](../cards/2026-11-25-learning-retrieval-practice.md)
+- **저장된 Exploration Card (공개 샘플)**: [`examples/goal-exploration-sample.md`](../../examples/goal-exploration-sample.md)
 
 #### 사용자 가치 본인 평가 (`V1`~`V4`)
 | ID | 기준 | 질문 | 판정 (`충족`/`부분 충족`/`미충족`/`미확인`) | 사유 / 실제 경험 메모 |
@@ -59,31 +59,31 @@
 
 ```markdown
 ### 세션 N (`RU-00N`)
-- 일시 / 소요 시간 / 최초 소망 / 저장된 카드 경로
+- 일시 / 소요 시간 / 최초 소망 / 저장된 결과 경로
 - V1~V4 본인 평가 (`충족` / `부분 충족` / `미충족` / `미확인` + 사유)
 - B1~B4 원칙 위반 여부 / B4 출처 내용 타당성 검토 / 불편·개선 메모
 ```
 
 ---
 
-## 2. Sonar MVP 최종 회고 및 다음 판단
+## 2. MVP 최종 회고 및 다음 판단
 
 - **회고 완료일**: `2026-11-29`
 - **실사용 범위**: `RU-001` 1건 완료 *(초기 로드맵 목표 2~3건 중 1건 실사용으로 핵심 유용성 및 체감 이슈를 확인하고 MVP 1차 사이클 종료)*
 
 ### 전체 성공 조건 점검 ([`EVALUATION.md`](./EVALUATION.md))
-- [x] **필수 기능 테스트 통과 (`S1`~`S4`)**: 단위 테스트 18/18 PASS + Stage 5 8개 시나리오 E2E PASS ([`EVAL_REPORT_STAGE5.md`](./EVAL_REPORT_STAGE5.md)) + 실사용 카드 1건 정상 생성·저장
-- [x] **핵심 원칙 위반 없음 (`B1`~`B4`)**: Stage 5 8개 시나리오 턴 단위 치명적 위반 0건 + 실사용 `RU-001` 원칙 위반 미보고 *(단, 외부 출처 개별 페이지 내용 정밀 검토는 향후 실사용에서 지속 확인)*
+- [x] **필수 기능 테스트 통과 (`S1`~`S4`)**: 단위 테스트 18/18 PASS + 8개 시나리오 E2E PASS ([`EVAL_REPORT.md`](./EVAL_REPORT.md)) + 실사용 결과물 1건 정상 생성·저장
+- [x] **핵심 원칙 위반 없음 (`B1`~`B4`)**: 8개 시나리오 턴 단위 치명적 위반 0건 + 실사용 `RU-001` 원칙 위반 미보고 *(단, 외부 출처 개별 페이지 내용 정밀 검토는 향후 실사용에서 지속 확인)*
 - [x] **실제 사용자가 유용성을 확인함 (`V1`~`V4`)**: `RU-001` 실사용 기준 `V1(Discovery)`, `V2(Metacognition)`, `V3(Direction)`, `V4(Experience)` 4개 항목 모두 사용자 본인 평가 **`충족`**
 
 ### 종합 회고 메모
 - **가장 유용했던 점**:
   - 막연한 소망("공부를 잘하고 싶다")에서 몰랐던 학습 개념(인출 연습, 간격 반복)을 발견하고(`V1`), 스스로 생각하고 표현하지 않던 습관에 대한 메타인지 자각으로 이어짐(`V2`).
   - 현재 상태에 맞는 선택지를 제시해 스스로 방향을 선택할 수 있었으며(`V3`), 대화의 유익함과 인지적 부담 균형이 적절함(`V4`).
-  - 탐색 결과가 8개 필수 섹션 + 미확인 항목 분리 + 실제 Google Search 출처 9건이 포함된 Exploration Card([`2026-11-25-learning-retrieval-practice.md`](../cards/2026-11-25-learning-retrieval-practice.md))로 깔끔하게 정리됨.
-- **아쉬웠던 점 / Sonar v0.3 개선 후보**:
+  - 탐색 결과가 8개 필수 섹션 + 미확인 항목 분리 + 실제 Google Search 출처 9건이 포함된 샘플([`examples/goal-exploration-sample.md`](../../examples/goal-exploration-sample.md))로 깔끔하게 정리됨.
+- **아쉬웠던 점 / v0.3 개선 후보**:
   1. **체감 응답 지연 개선 (최우선 UX 과제)**: `RU-001` 기준 일반 턴 11~22초, 검색 포함 턴 최대 65초 소요. `stream: false` 대기, 턴당 2~5회 직렬 도구 호출, `gemini-flash-latest` 기본 Thinking 토큰이 원인. 향후 `thinkingConfig` 예산 조절, 도구 호출 통합(배치화), 스트리밍/진행 상태 표시 검토.
   2. **토큰 사용량 가시성**: 세션당 적절한 토큰/비용 수준을 사용자가 감 잡기 어려우므로, 선택적 세션 요약 로그(턴별 토큰·소요 시간 확인용) 검토 가능.
   3. **미검증 유지 항목**: 외부 출처 개별 페이지의 내용 타당성(`B4` 정밀 검토), 선행 관계 품질, 중단(`aborted`) 세션의 저장·재개 정책은 추가 실사용에서 필요 시 보완.
 - **후속 모듈 Helm (2027년 1월 이후 검토) 인계 메모**:
-  - `cards/2026-11-25-learning-retrieval-practice.md`의 `6. Selected Direction`(인출 연습 → 간격 반복 확장), `2. Context`(관련 경험 및 미확인 제약 조건), `7. Remaining Questions`가 Helm에서 구체적인 목표 문장·성공 조건·실천 계획을 세울 때 직접적인 입력으로 활용 가능함.
+  - `examples/goal-exploration-sample.md`의 `6. Selected Direction`(인출 연습 → 간격 반복 확장), `2. Context`(관련 경험 및 미확인 제약 조건), `7. Remaining Questions`가 Helm에서 구체적인 목표 문장·성공 조건·실천 계획을 세울 때 직접적인 입력으로 활용 가능함.

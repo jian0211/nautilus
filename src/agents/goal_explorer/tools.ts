@@ -282,7 +282,7 @@ export const previewExplorationCardTool = new FunctionTool({
 export const saveExplorationCardTool = new FunctionTool({
   name: 'save_exploration_card',
   description:
-    '사용자가 방향 선택 및 카드 내용을 명시적으로 확인한 뒤(phase=card_ready, direction.confirmed=true), Exploration Card를 cards/ 폴더에 Markdown 파일로 저장합니다. 반환된 summaryMarkdown을 변형 없이 사용자에게 제시하세요.',
+    '사용자가 방향 선택 및 카드 내용을 명시적으로 확인한 뒤(phase=card_ready, direction.confirmed=true), Exploration Card를 outputs/goal-explorations/ 폴더에 Markdown 파일로 저장합니다. 반환된 summaryMarkdown을 변형 없이 사용자에게 제시하세요.',
   parameters: z.object({
     cardId: z
       .string()

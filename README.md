@@ -32,7 +32,7 @@ flowchart LR
 
 ## 主な構成
 
-- **成長探索 AI エージェント（Sonar）**: 文脈理解・根拠付き探索・方向性選択・構造化カード出力を担うエージェント。状態遷移や根拠抽出などのコアロジックはエージェントフレームワーク非依存の純粋 TypeScript として分離し、評価駆動開発（EDD）で品質を検証します。
+- **目標探索 AI エージェント（`goal_explorer`）**: 文脈理解・根拠付き探索・方向性選択・構造化サマリー出力を担うエージェント。状態遷移や根拠抽出などのコアロジックはエージェントフレームワーク非依存の純粋 TypeScript として分離し、評価駆動開発（EDD）で品質を検証します。
 - **1人 AI-Native 開発システム**: 設計ゲート・タスク分割・隔離実装・Fail-Closed CI・交差 AI PR レビュー・学習および定期点検までを一貫したガードレールとして組み込んでいます。
 
 ---
@@ -44,4 +44,5 @@ flowchart LR
 - **コア技術**: TypeScript · Node.js · Google ADK · Gemini API (Google Search Grounding) · Zod · Biome · GitHub Actions
 - **バージョン・コマンド一覧**: [`package.json`](./package.json)
 - **開発ルール・ワークフロー**: [`AGENTS.md`](./AGENTS.md)
-- **詳細設計書 / 設計判断記録**: [`docs/specs/`](./docs/specs) · [`docs/adr/`](./docs/adr) *(原文は韓国語)*
+- **設計・意思決定ドキュメント**: [`docs/specs/`](./docs/specs) · [`docs/adr/`](./docs/adr) · [`docs/product/`](./docs/product) *(原文は韓国語)*
+- **実行結果サンプル**: [`examples/`](./examples)

@@ -636,7 +636,7 @@ describe('Stage 05 — .coderabbit.yaml Static Contract & CLI Fail-Closed', () =
     assert.equal(/^\s*language:\s*ko-KR\s*$/m.test(content), true);
     assert.equal(content.includes('"!dist/**"'), true);
     assert.equal(content.includes('"!package-lock.json"'), true);
-    assert.equal(content.includes('"!cards/**"'), true);
+    assert.equal(content.includes('"!outputs/**"'), true);
     assert.equal(content.includes('"!.adk/**"'), true);
   });
 

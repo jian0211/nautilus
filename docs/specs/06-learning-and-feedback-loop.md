@@ -4,7 +4,7 @@
 - **대상 단계**: `6단계 SDLC 중 06 학습 · 환류`
 - **상위 요구사항 요약**: AI 고속 개발로 발생하는 인지 부채(코드를 이해하지 못한 채 머지)와 의도 부채(문서·규칙과 실제 코드의 괴리)를 방어한다. ① Tier 1 PR용 **1분 이해 카드**(80% ASD-STE100 간결 문체 적용), ② 최근 `origin/main` 변경 기반 **주간 30분 퀴즈**(단순 암기 금지, 실패 추적·판단 원칙 중심), ③ 세션 종료 **`/learn` 환류 스킬**, ④ **주간 `doc-gardening` 문서 동기화·규칙 가지치기 점검**, ⑤ **개발 시스템 메타 평가**(스킬 정적 검사, frontmatter 동적 추출 기반 결정론적 트리거 회귀 테스트, Revert율 추적)를 구축한다.
 - **적용 범위**: `jian0211/nautilus` 저장소 (범용 템플릿 이식을 위해 `@google/adk` 제품 런타임에 비의존 — 표준 Node `fetch` + `zod` + `git`/`gh`만 사용)
-- **제외 범위 (Non-Goals)**: 개별 프로덕트(Sonar) 전용 `V1~V4`/`B1~B4`/`S1~S4` 평가 루브릭 혼입, `cards/**` 또는 저장소 내부에 개인 학습 기록 자동 커밋, `main` 브랜치 자동 직접 커밋·머지, 외부 유료 평가 SaaS(Promptfoo 클라우드 등) 강제 의존, 기존 `pr-review.yml`에 `learn:card` 자동 삽입(추후 별도 판단)
+- **제외 범위 (Non-Goals)**: 개별 프로덕트 전용 `V1~V4`/`B1~B4`/`S1~S4` 평가 루브릭 혼입, `outputs/**` 또는 저장소 내부에 개인 학습 기록 자동 커밋, `main` 브랜치 자동 직접 커밋·머지, 외부 유료 평가 SaaS(Promptfoo 클라우드 등) 강제 의존, 기존 `pr-review.yml`에 `learn:card` 자동 삽입(추후 별도 판단)
 
 ---
 
@@ -196,7 +196,7 @@ export interface MetaEvalReport {
   - 문장 분리 전 파일명·버전·소수점(`word.ext`, `0.80` 등 `[A-Za-z0-9_]\.[A-Za-z0-9_]`) 내부의 마침표를 보호해 오분리를 방지한다.
   - `--with-gemini` 보강 결과가 `ste100.passed === false`이면 보강 결과를 폐기하고 결정론적 기본 카드(`ste100.passed === true`)로 폴백하며 `fallbackNotice`를 남긴다.
 - **문서 정원사 (`doc:garden`) 스캔 범위 및 상수**:
-  - **로컬 링크·심볼릭 링크 검사 대상(활성 시스템 문서 고정)**: `AGENTS.md`, `README.md`, `docs/specs/*.md`, `docs/adr/*.md`, `.agents/rules/*.md`, `.agents/skills/*/SKILL.md`, `.github/**/*.md` (과거 스파이크 이력 `SPIKE_LOG.md`, 제품 문서, `.gitignore` 경로인 `cards/`·`logs/`·`node_modules/`·`dist/`는 명시 제외).
+  - **로컬 링크·심볼릭 링크 검사 대상(활성 시스템 문서 고정)**: `AGENTS.md`, `README.md`, `docs/specs/*.md`, `docs/adr/*.md`, `.agents/rules/*.md`, `.agents/skills/*/SKILL.md`, `.github/**/*.md` (제품 문서 `docs/product/`, `.gitignore` 경로인 `outputs/`·`logs/`·`node_modules/`·`dist/`는 명시 제외).
   - **로컬 링크 처리 규칙**: 펜스 코드블록(` ``` ` / ` ~~~ `)과 인라인 코드(`` `...` ``) 내부는 무시한다. `#anchor` 단독, `http://`, `https://`, `mailto:`, `file://`, `conversation://`, `<placeholder>`는 건너뛴다. 대상 경로에서 `#fragment`와 `?query`를 제거한 뒤 마크다운 파일 부모 디렉터리 기준으로 해석하며, 파일뿐 아니라 존재하는 디렉터리 경로(`../cards` 등)도 유효로 인정한다. 디렉터리 순회 시 심볼릭 링크 디렉터리 진입을 차단(`SYMLINK_ESCAPE`)하고, 링크 대상은 `lstat` + 조상 `realpathSync`로 유효/dangling 외부 심볼릭 링크 모두 `SYMLINK_ESCAPE`로 분류한다.
   - **`npm run` 스크립트 참조 검사 대상(실행 가이드 고정)**: `AGENTS.md`, `README.md`, `.agents/skills/*/SKILL.md`의 셸/무언어 코드 펜스(`bash`, `sh`, `shell`, `zsh`, 빈 언어) 및 인라인 코드를 검사한다(`docs/specs/*.md`·`docs/adr/*.md`의 가상 예시 문구와 분리). `npm run` 뒤의 `--silent`/`-s`/`--if-present` 플래그와 `<...>` 플레이스홀더는 무시하고 `Object.hasOwn(pkg.scripts, scriptName)`으로 실존 여부를 검증한다.
   - **경고 임계치 (모든 경계 연산자 `>=` 통일)**:

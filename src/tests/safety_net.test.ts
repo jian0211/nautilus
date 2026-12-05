@@ -73,10 +73,10 @@ describe('Safety-Net: hooks_config & local_guard', () => {
 
     assert.equal(matchBlockedFile(loaded.config, '.env.example'), null);
     assert.ok(matchBlockedFile(loaded.config, '.ENV'));
-    assert.ok(matchBlockedFile(loaded.config, 'cards/2026-12-01-new.md'));
-    assert.ok(matchBlockedFile(loaded.config, 'cards\\sub\\secret.txt'));
+    assert.ok(matchBlockedFile(loaded.config, 'outputs/goal-explorations/2026-12-01-new.md'));
+    assert.ok(matchBlockedFile(loaded.config, 'outputs\\sub\\secret.txt'));
     assert.equal(
-      matchBlockedFile(loaded.config, 'cards/2026-11-25-learning-retrieval-practice.md'),
+      matchBlockedFile(loaded.config, 'outputs/goal-explorations/.gitkeep'),
       null,
     );
 
@@ -114,23 +114,25 @@ describe('Safety-Net: hooks_config & local_guard', () => {
     }
   });
 
-  it('git pre-commit 검사에서 한글 경로(cards/내카드.md)·대문자(.ENV)를 차단하고 git rm 삭제는 허용한다', async () => {
+  it('git pre-commit 검사에서 한글 경로(outputs/goal-explorations/내기록.md)·대문자(.ENV)를 차단하고 git rm 삭제는 허용한다', async () => {
     const dir = await createTempRepoWithHooks();
     try {
       // Stage sensitive Korean filename & uppercase .ENV
-      await fs.mkdir(path.join(dir, 'cards'), { recursive: true });
-      await fs.writeFile(path.join(dir, 'cards/내카드.md'), '# private');
+      await fs.mkdir(path.join(dir, 'outputs', 'goal-explorations'), { recursive: true });
+      await fs.writeFile(path.join(dir, 'outputs/goal-explorations/내기록.md'), '# private');
       await fs.writeFile(path.join(dir, '.ENV'), 'SECRET=1');
-      runGit(dir, ['add', 'cards/내카드.md', '.ENV']);
+      runGit(dir, ['add', 'outputs/goal-explorations/내기록.md', '.ENV']);
 
       const blockedRes = await checkStagedFiles(dir);
       assert.equal(blockedRes.passed, false);
-      assert.ok(blockedRes.violations.some((v) => v.target === 'cards/내카드.md'));
+      assert.ok(
+        blockedRes.violations.some((v) => v.target === 'outputs/goal-explorations/내기록.md'),
+      );
       assert.ok(blockedRes.violations.some((v) => v.target === '.ENV'));
 
       // Commit a sensitive file forcibly in fixture, then verify `git rm` cleanup is ALLOWED
       runGit(dir, ['commit', '--no-verify', '-m', 'test: seed sensitive file']);
-      runGit(dir, ['rm', 'cards/내카드.md', '.ENV']);
+      runGit(dir, ['rm', 'outputs/goal-explorations/내기록.md', '.ENV']);
 
       const cleanupRes = await checkStagedFiles(dir);
       assert.equal(

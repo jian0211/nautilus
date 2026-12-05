@@ -473,7 +473,10 @@ export function parseWorktreeCliArgs(
 
   if (sub === 'list') {
     if (rest.length > 0) {
-      return { ok: false, error: `wt:list는 추가 플래그를 허용하지 않습니다: ${rest.join(' ')}` };
+      return {
+        ok: false,
+        error: `worktree:list는 추가 플래그를 허용하지 않습니다: ${rest.join(' ')}`,
+      };
     }
     return { ok: true, command: { kind: 'list' } };
   }

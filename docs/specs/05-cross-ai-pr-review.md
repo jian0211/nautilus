@@ -14,7 +14,7 @@
 |---|---|
 | `docs/specs/05-cross-ai-pr-review.md` | 본 모듈(05단계 교차 AI PR 리뷰 및 안전장치)의 상세설계 문서 |
 | `docs/adr/0003-cross-ai-pr-review-and-shadow-mode.md` | `ci-gate`/`pr-review` 워크플로 분리, 봇 작성자 검증 PR 코멘트 상태 저장, 초기 Shadow Mode 도입 결정 기록(MADR 4.0) |
-| `.coderabbit.yaml` | CodeRabbit 공식 v2 스키마 기반 설정 파일 (`tier-3` 보호 대상; 한국어 리뷰, 버그·보안 집중, `!dist/**`·`!package-lock.json`·`!cards/**` 제외) |
+| `.coderabbit.yaml` | CodeRabbit 공식 v2 스키마 기반 설정 파일 (`tier-3` 보호 대상; 한국어 리뷰, 버그·보안 집중, `!dist/**`·`!package-lock.json`·`!outputs/**` 제외) |
 | `.agents/hooks.json` | `protectedConfigPaths`에 `.coderabbit.yaml`, `src/scripts/pr_review_policy.ts`, `src/scripts/pr_review_runner.ts` 추가 *(보호 경로 — PR 시 인간 `allow-config-change` 라벨 필요)* |
 | `.agents/skills/pr-review-gate/SKILL.md` | 05단계 실행 매뉴얼 (YAML frontmatter `name`, `description` 필수; 교차 리뷰 확인 → 신규 Diff 중심 최대 3라운드 수정 → 동일 에러 2회 반복 시 즉시 중단 및 인간 호출 → Tier 1 Shadow 관찰 / Tier 2·3 Gate 2 Blind Review 3질문 응답 후 인간 머지) |
 | `src/scripts/pr_review_policy.ts` | API 비용 0원의 결정론적 정책 엔진: 화이트리스트 기반 리스크 티어 분류(`tier-1`/`2`/`3`), 3라운드 수렴 캡·동일 커밋 멱등·동일 에러 2회 반복 중단 판정, `origin/main` `git revert` 서킷 브레이커 판정, 봇 작성자 검증 Base64URL 상태 마커 파서 및 Markdown 렌더러 |
@@ -129,7 +129,7 @@ reviews:
   path_filters:
     - "!dist/**"
     - "!package-lock.json"
-    - "!cards/**"
+    - "!outputs/**"
     - "!.adk/**"
   auto_review:
     enabled: true
@@ -137,7 +137,7 @@ reviews:
     base_branches:
       - main
 ```
-- 부정 접두사 `!`가 누락되면 지정 경로만 리뷰하는 역전 버그가 생기므로 단위 테스트에서 `!dist/**`, `!package-lock.json`, `!cards/**` 존재를 정적 검증한다.
+- 부정 접두사 `!`가 누락되면 지정 경로만 리뷰하는 역전 버그가 생기므로 단위 테스트에서 `!dist/**`, `!package-lock.json`, `!outputs/**` 존재를 정적 검증한다.
 
 ### 2.4 설정 키 · 상수 · 티어 화이트리스트 · API/코멘트 계약
 - `MAX_REVIEW_ROUNDS = 3`, `SAME_ERROR_REPEAT_LIMIT = 2`, `TIER1_MAX_CHANGED_LINES = 150`
@@ -201,7 +201,7 @@ reviews:
      - **서킷 브레이커**: `origin/main` 정상 `CLOSED`, `Revert "..."` 감지 시 `OPEN`(`autoMergeEligible: false`), 유효 `CIRCUIT_RESET_SHA` 이후 `CLOSED`, 비조상/무효 `CIRCUIT_RESET_SHA` 및 `origin/main` 미존재 시 Fail-Closed `OPEN`
      - **코멘트 스푸핑·마커·페이징**: 타 사용자 위조 마커 코멘트 무시, 다중 페이지 조회에서 봇 코멘트 정확 갱신, Base64URL 잘못된 문자·`16KB` 초과·마커 중복 시 `HALT_CORRUPT_STATE`
      - **증분 Diff & Gemini 보안/보정**: `prevRoundSha` force-push 소실 시 `base...HEAD` 폴백, 락파일 제외·`40KB` UTF-8 안전 절단·민감정보 `[REDACTED]` 선마스킹, Gemini가 Blind Review 질문을 2개 또는 4개 반환하거나 API 오류 발생 시 `tier-2/3` 정확히 3질문 보정, `tier-1`에 Gemini `blocker` 1건 시 `autoMergeEligible: false`
-     - **`.coderabbit.yaml` 정적 검증**: v2 스키마 주석, `language: ko-KR`, `!dist/**`, `!package-lock.json`, `!cards/**` 부정 접두사 존재 검증
+     - **`.coderabbit.yaml` 정적 검증**: v2 스키마 주석, `language: ko-KR`, `!dist/**`, `!package-lock.json`, `!outputs/**` 부정 접두사 존재 검증
      - **CLI Fail-Closed**: 잘못된 플래그, `--post-comment`인데 `--pr` 누락, `--out` 저장소 내부 차단, `--fail-on-halt` 종료코드 확인
 2. **로컬 통합 검증**:
    - `npm run typecheck`, `npm run lint`, `npm test`, `npm run verify:design-gate -- --strict-approved`, `npm run check:cheats`

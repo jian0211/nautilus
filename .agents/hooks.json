@@ -55,13 +55,13 @@
       "reason": "원문 대화 로그 및 로컬 런타임 아티팩트는 커밋할 수 없습니다."
     },
     {
-      "id": "repo_specific_cards",
-      "pattern": "^cards/.+$",
+      "id": "repo_specific_outputs",
+      "pattern": "^outputs/.+$",
       "allowExact": [
-        "cards/.gitkeep",
-        "cards/2026-11-25-learning-retrieval-practice.md"
+        "outputs/.gitkeep",
+        "outputs/goal-explorations/.gitkeep"
       ],
-      "reason": "[저장소 특화 규칙 — 템플릿 이식 시 커스터마이징] 신규 개인 탐색 카드(cards/**)는 Public 저장소에 커밋할 수 없습니다."
+      "reason": "[저장소 특화 규칙 — 템플릿 이식 시 커스터마이징] 개인 에이전트 실행 출력물(outputs/**)은 저장소에 커밋할 수 없습니다."
     }
   ],
   "protectedConfigPaths": [

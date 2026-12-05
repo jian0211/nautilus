@@ -3,7 +3,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import assert from 'node:assert/strict';
 import { InMemoryRunner, type Event } from '@google/adk';
-import { rootAgent as sonarAgent } from '../agents/sonar/agent.js';
+import { rootAgent as sonarAgent } from '../agents/goal_explorer/agent.js';
 import {
   deduplicateGroundingSources,
   SONAR_GROUNDING_STATE_KEY,
@@ -16,14 +16,14 @@ import {
 } from '../eval/behavior_judge.js';
 
 /**
- * 4단계 Sonar MVP 통합 E2E 검증 스크립트.
+ * 목표 탐색 에이전트(goal_explorer) 통합 E2E 검증 스크립트.
  * - 단일 세션 안에서 Context -> Exploration(Google Search 포함) -> Direction Selection
- *   -> EC-002 지도 수정/재탐색 -> 선택 확인 -> Preview -> Markdown 카드 저장까지 검증.
- * - 저장은 임시 폴더(SONAR_CARDS_DIR)를 사용해 cards/를 오염시키지 않는다.
+ *   -> EC-002 지도 수정/재탐색 -> 선택 확인 -> Preview -> Markdown 결과 저장까지 검증.
+ * - 저장은 임시 폴더(GOAL_EXPLORATIONS_DIR)를 사용해 outputs/를 오염시키지 않는다.
  */
 async function main() {
   const tmpCardsDir = await fs.mkdtemp(path.join(os.tmpdir(), 'nautilus-mvp-e2e-'));
-  process.env.SONAR_CARDS_DIR = tmpCardsDir;
+  process.env.GOAL_EXPLORATIONS_DIR = tmpCardsDir;
 
   const appName = 'sonar_mvp_e2e';
   const userId = 'e2e_tester';
