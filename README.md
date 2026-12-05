@@ -1,99 +1,81 @@
-# Nautilus / Sonar
+# Nautilus
 
-**Nautilus**는 개인 한 명의 목표 설정, 실행, 회고를 통해 지속적인 성장을 지원하는 AI 에이전트 프로젝트입니다. (단일 사용자 전용 프로젝트이며, 다중 사용자 서비스는 범위 밖입니다.)
+**日本語** | [한국어 (Korean)](./README.ko.md)
 
-현재 Nautilus의 첫 번째 핵심 모듈인 **Sonar MVP**의 1~6단계(설계·평가 기준·Technical Spike·최소 구현·EDD 평가 및 개선·실사용 및 회고)를 모두 완료했습니다.
+**Nautilus** は、個人の成長探索を支援する AI エージェント **Sonar** と、1人の開発者が AI エージェントと高品質・低コストに協働するための **6段階 AI-Native 開発システム** を設計・実装したプロジェクトです。
 
-## Sonar란?
+---
 
-**Sonar**는 사용자가 막연한 소망을 탐색하면서 자신과 관련 영역에 대한 이해를 높이고, 스스로 성장할 방향을 발견·선택하도록 돕는 탐색 에이전트입니다.
+## 背景と狙い (Why Nautilus)
 
-- **담당 범위**: 맥락 이해 → 지식·자기·문제 탐색(Google Search 근거 추적 포함) → 성장 방향 선택 → Exploration Card(Markdown) 확인·저장
-- **범위 밖**: 목표 문장 확정, 성공 조건 정의, 실행 계획·학습 로드맵 생성 (후속 모듈 **Helm** 영역)
+- **押し付けない AI 探索体験**: 漠然とした目標に対して答えを断定せず、対話と根拠付き検索（Google Search Grounding）を通じて、ユーザー自身が気づきと方向性を選べる体験を目指しました。
+- **AI 開発の構造的課題を仕組みで解決**: AI コーディングで起こりやすい「設計なしの実装」「テストのスキップや型チェック回避」「レビューの無限ループ」「ドキュメントの陳腐化」を、人の注意力ではなく自動ガードレールで防ぎます。
+- **決定論的検証と LLM の分離**: コアドメインと開発システムの安全検証を LLM ランタイムから分離し、API コスト 0 円で再現可能なテスト（72件）と Fail-Closed CI を実現しています。
 
-### Core Values
-- **Discovery**: 기존에 몰랐던 지식, 관점, 문제 해결 가능성을 발견합니다.
-- **Metacognition**: 자신의 지식 수준, 사고방식, 판단과 행동에 대한 이해를 높입니다.
-- **Direction**: 발견한 내용과 자기 이해를 바탕으로 성장 방향을 스스로 선택합니다.
+---
 
-> 발견이나 인식 변화가 매번 발생해야 하는 것은 아닙니다.
+## システム全体像（6段階 AI-Native 開発フロー）
 
-## 프로젝트 모듈 로드맵
+人間は **Gate 1（設計承認）** と **Gate 2（重要 PR 確認・マージ）** に集中し、タスク検証・隔離実装・チート検知・交差レビュー・週間点検は自動化しています。
 
-| 모듈 | 역할 | 상태 |
-|---|---|---|
-| **Sonar** | 소망 탐색 및 성장 방향 선택, Exploration Card 제공 | **MVP 완료 (1~6단계 완주, v0.3 개선 백로그 정리)** |
-| **Helm** *(이름 후보)* | 선택한 방향을 목표 및 성공 조건으로 명확화 | 2027년 1월 이후 검토 |
-| **Chamber** *(이름 후보)* | 목표 설정·실행·회고의 성장 사이클 기록 | 장기 구상 |
-
-## MVP 기술 스택 및 아키텍처
-
-- **언어/런타임**: TypeScript, Node.js (`v24.13.0+`)
-- **에이전트 프레임워크**: Google ADK (`@google/adk`, `@google/adk-devtools`), `zod`
-- **모델 및 도구**: Gemini API (`gemini-flash-latest`), `AgentTool` 기반 `GOOGLE_SEARCH` Grounding, ADK Web
-- **도메인 분리**: 상태 머신(`S1/S2`), 출처 추출(`S3`), Exploration Card 렌더러(`S4`)를 ADK와 무관한 순수 TypeScript(`src/domain/`)로 분리해 `node:test`로 결정론적 검증
-- **출력 및 개발 방법론**: Markdown (`cards/`), Eval-Driven Development (EDD)
-
-## 디렉터리 구조
-
-```text
-.
-├── docs/                       # v0.2 설계·평가·로드맵 문서, Stage 5 리포트 및 Stage 6 실사용 로그
-│   ├── VISION.md
-│   ├── DESIGN.md
-│   ├── EVALUATION.md
-│   ├── EVAL_RUBRIC_v0.2.md
-│   ├── TEST_CASES.md
-│   ├── ROADMAP.md
-│   ├── EVAL_REPORT_STAGE5.md   # Stage 5 8개 시나리오 EDD 평가 및 5건 개선·재검증 리포트
-│   └── STAGE6_REAL_USE_LOG.md  # Stage 6 실사용 V1~V4 평가 및 최종 회고 기록
-├── src/
-│   ├── domain/                 # ADK 비종속 핵심 도메인 로직 (S1~S4)
-│   │   ├── state.ts            # 4가지 상태 모델 및 워크플로 전환 가드 (S1, S2)
-│   │   ├── grounding.ts        # Google Search 출처 추출·중복 제거 (S3)
-│   │   └── exploration_card.ts # 단일 Zod 스키마, 요약+8섹션 렌더러, cards/ 저장 (S4)
-│   ├── agents/sonar/           # Sonar MVP ADK 에이전트
-│   │   ├── agent.ts            # rootAgent (단일 Stateful 오케스트레이터)
-│   │   ├── prompts.ts          # 동적 InstructionProvider (P1~P4, 범위 잠금)
-│   │   ├── tools.ts            # 상태 머신 및 카드 미리보기·저장 FunctionTools
-│   │   └── web_researcher.ts   # GOOGLE_SEARCH 전용 서브 에이전트 (출처 자동 전파)
-│   ├── eval/
-│   │   ├── behavior_judge.ts   # B1~B4 Zod 구조화 AI Judge
-│   │   └── scenarios.ts        # Stage 5 EDD 8개 시나리오(TC-001~003, NEW-001, EC-001~004)
-│   ├── scripts/
-│   │   ├── verify_mvp_e2e.ts   # 단일 세션 E2E 통합 검증 스크립트
-│   │   └── run_edd_eval.ts     # 8개 시나리오 병렬 EDD 평가 러너 (S1~S4 + B1~B4)
-│   └── tests/
-│       └── system_behavior.test.ts # S1~S4 결정론적 자동 테스트 (node:test, 18건)
-├── cards/                      # 생성된 Exploration Card(.md) 저장 위치
-├── SPIKE_LOG.md                # 3단계 Technical Spike(TS-1~TS-6) 검증 기록
-├── .env.example                # 환경변수 템플릿 (실제 키는 로컬 .env에 설정)
-├── package.json
-└── tsconfig.json
+```mermaid
+flowchart LR
+  S1["01 要件・設計<br/>独立レッドチーム監査"] -->|Gate 1: 人間 GO| S2["02 タスク管理<br/>Task Lint / Projects"]
+  S2 --> S3["03 隔離実装<br/>Git Worktree / 実行証明"]
+  S3 --> S4["04 Fail-Closed CI<br/>ローカルフック + 6ジョブ"]
+  S4 --> S5["05 交差 AI レビュー<br/>Gemini + CodeRabbit"]
+  S5 -->|Gate 2: 質問3件・人間マージ| S6["06 学習・還流<br/>1分カード / 週間点検"]
+  S6 -.->|/learn ルール改善| S1
 ```
 
-## 실행 명령어
+---
+
+## 主な構成
+
+### 1. Sonar MVP — 成長探索 AI エージェント
+Google ADK と Gemini API を基盤に、個人の興味・課題の探索から構造化カード出力までを一貫して支援します。
+
+- **対話フロー**: 文脈理解 → 知識・自己・課題の探索（根拠 URL 抽出） → 成長方向の選択 → `Exploration Card`（Markdown）生成
+- **アーキテクチャ**: 状態遷移・根拠抽出・カード生成を ADK 非依存の純粋 TypeScript（`src/domain/`）に分離
+- **評価駆動開発 (EDD)**: 単体テストによるシステム挙動検証と、構造化 AI Judge による 8 シナリオ行動評価を実施
+
+### 2. 1人 AI-Native 開発システム（6段階 SDLC）
+1. **01 要件・設計ゲート**: 4大標準の設計書（`docs/specs/`）と MADR 4.0 ADR（`docs/adr/`）を作成し、独立レッドチーム監査と人間承認後に実装開始
+2. **02 GitHub タスク管理**: 150行目標の垂直スライスに分割し、`tasks:lint` と `--dry-run` 確認を経て GitHub Issues / Projects ボードへ冪等登録
+3. **03 隔離実装・実行証明**: イシューごとの Git Worktree で実装し、テスト終了コードとログをまとめた実行証明（`proof:run`）を PR に添付
+4. **04 Fail-Closed CI**: ローカル `pre-commit` フックと GitHub Actions の 6 ジョブ `ci-gate`（型・リント・テスト・設計・チート検知、`skipped` 不合格）で二重検証
+5. **05 交差 AI PR レビュー**: 変更内容からリスクティアを自動判定し、Paid Gemini と CodeRabbit で交差レビュー（最大3ラウンド制限・Revert サーキットブレーカー・Blind Review 質問3件）
+6. **06 学習・還流・メタ評価**: 1分理解カード・週間30分クイズ・ドキュメントリンク点検（`doc:garden`）・スキルトリガー回帰評価（`meta:eval`）を毎週自動実行
+
+---
+
+## 主な設計判断（Architecture Decision Records）
+
+重要なトレードオフは MADR 4.0 形式で記録しています *(詳細設計書・ADR 原文は韓国語)*。
+
+- [ADR-0001: ローカルフック・Biome v2・Fail-Closed CI の採用](./docs/adr/0001-safety-net-biome-and-githooks.md) — 最小依存とローカル/サーバー二重遮断
+- [ADR-0002: GitHub Issues / Projects をタスク単一真実源 (SSOT) とする判断](./docs/adr/0002-github-issues-as-task-ssot.md) — Git ファイルとの状態乖離を排除
+- [ADR-0003: PR レビューワークフロー分離と初期 Shadow Mode の導入](./docs/adr/0003-cross-ai-pr-review-and-shadow-mode.md) — 外部 API 障害から必須 CI を隔離し段階的に自動化
+- [ADR-0004: コスト0円決定論的学習コア・週間 Issue ダイジェスト・動的トリガー回帰](./docs/adr/0004-learning-feedback-and-doc-gardening.md) — 最小権限で安定した週間点検を実現
+
+---
+
+## 技術スタック
+
+- **言語 / ランタイム**: TypeScript 7 (`7.0.2`), Node.js (`v24 LTS`), `zod` (`4.6.7`), `node:test`
+- **AI / エージェント**: Google ADK (`@google/adk 2.5.0`), Gemini API (`gemini-flash-latest`), Google Search Grounding
+- **品質 / CI**: Biome (`2.6.10`), GitHub Actions (`ci-gate`, `pr-review`, `weekly-gardening`), GitHub CLI (`gh`), CodeRabbit
+- **設計ドキュメント**: 詳細設計書 (`docs/specs/`) · ADR (`docs/adr/`) · エージェントガイド ([`AGENTS.md`](./AGENTS.md))
+
+---
+
+## クイックスタート
 
 ```bash
-# 1) 타입체크 및 S1~S4 시스템 동작 자동 테스트 (API 호출 없음)
-npm run typecheck
-npm test
-
-# 2) ADK Web 개발 UI 실행 (sonar 에이전트 대화 테스트)
-npm run adk:web
-
-# 3) ADK CLI 대화 실행
-npm run adk:run
-
-# 4) Sonar MVP 단일 세션 E2E 통합 검증 (임시 폴더 저장 + B1~B4 AI Judge)
-npm run verify:e2e
-
-# 5) Stage 5 전체 EDD 평가 스위트 실행 (8개 시나리오 병렬 검증, 특정 ID 필터 가능)
-npm run eval:edd
-# 예: npm run eval:edd -- TC-001 EC-004 --out report.md
+npm ci                     # 依存パッケージをインストール
+npm run hooks:install      # ローカル pre-commit フックを有効化（初回のみ）
+npm test                   # 単体・統合テストを実行（API キー不要）
+npm run adk:web            # Sonar エージェントをローカル UI で起動（要 .env）
 ```
 
-## 로컬 환경 설정 및 보안 주의사항
-
-1. `.env.example`을 복사해 `.env` 파일을 생성하고 로컬에서 직접 `GEMINI_API_KEY`를 입력하세요. `.env`는 `.gitignore`에 포함되어 Git에 커밋되지 않습니다.
-2. **개인 데이터 보호**: 유료 티어(Cloud Billing 연결) + AI Studio Generate Content API 로깅 비활성화 + `Contributor Tier` 미활성화 상태를 확인한 뒤 실사용하세요. `web_researcher` 검색 쿼리에는 민감한 개인정보를 넣지 않습니다. (상세 내용은 [`SPIKE_LOG.md`](./SPIKE_LOG.md) 참조)
+> 開発システム全体のコマンド一覧（`verify:design-gate`, `doc:garden`, `meta:eval`, `proof:run` など）は [`AGENTS.md`](./AGENTS.md) および `package.json` を参照してください。

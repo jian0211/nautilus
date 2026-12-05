@@ -44,12 +44,12 @@
   "homepage": "https://github.com/jian0211/nautilus#readme",
   "private": true,
   "dependencies": {
-    "@google/adk": "^2.5.0",
-    "zod": "^4.6.7"
+    "@google/adk": "2.5.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
-    "@google/adk-devtools": "^2.5.0",
-    "typescript": "^7.0.2"
+    "@biomejs/biome": "2.6.10",
+    "@google/adk-devtools": "2.5.0",
+    "typescript": "7.0.2"
   }
 }
