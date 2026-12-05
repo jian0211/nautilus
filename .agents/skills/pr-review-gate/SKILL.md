@@ -1,18 +1,17 @@
 ---
 name: pr-review-gate
-description: 05단계 교차 AI PR 리뷰 및 Gate 2 절차. CodeRabbit OSS + Paid Gemini 교차 리뷰, 3라운드 수렴 캡 및 동일 에러 2회 반복 중단, Tier 1 Shadow 관찰 및 서킷 브레이커, Tier 2·3 Gate 2 Blind Review 질문 3개 응답 후 인간 머지를 수행한다.
+description: 05단계 자동 AI PR 리뷰 및 Gate 2 절차. Paid Gemini PR 리뷰 게이트, 3라운드 수렴 캡 및 동일 에러 2회 반복 중단, Tier 1 Shadow 관찰 및 서킷 브레이커, Tier 2·3 Gate 2 Blind Review 질문 3개 응답 후 인간 머지를 수행한다.
 ---
 
 # PR Review Gate Skill (Stage 05)
 
-GitHub Pull Request를 교차 AI 리뷰하고 인간 리뷰(Gate 2) 및 머지로 연결할 때 이 절차를 따른다.
+GitHub Pull Request를 자동 AI 리뷰하고 인간 리뷰(Gate 2) 및 머지로 연결할 때 이 절차를 따른다.
 
 ## 실행 절차
 
-### 1단계: 자동 교차 리뷰 확인
-1. PR이 열리면 `ci-gate.yml`(필수 빌드·테스트·치트 게이트)과 `pr-review.yml`(티어 분류·3라운드 캡·서킷 브레이커·선택적 Paid Gemini 리뷰)이 실행된다.
-2. Public 저장소에서 CodeRabbit 앱이 연결된 경우 `.coderabbit.yaml` 기준으로 CodeRabbit OSS 리뷰도 함께 도착한다.
-3. 로컬 사전 점검 시 아래 명령으로 무료 정책 결과를 미리 볼 수 있다:
+### 1단계: 자동 PR 리뷰 확인
+1. PR이 열리면 `ci-gate.yml`(필수 빌드·테스트·치트 게이트)과 `pr-review.yml`(티어 분류·3라운드 캡·서킷 브레이커·선택적 Paid Gemini 리뷰)이 자동 실행된다.
+2. 로컬 사전 점검 시 아래 명령으로 무료 정책 결과를 미리 볼 수 있다:
    ```bash
    npm run review:pr -- --base main
    ```
