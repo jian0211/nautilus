@@ -137,7 +137,7 @@ async function main() {
     console.log('S1~S4 E2E Assertions: ALL PASS!');
     console.log('\n--- Saved Exploration Card Preview ---\n' + savedMd);
 
-    console.log('\n=== [B1~B4 AI Judge 평가 (EVAL_RUBRIC_v0.2)] ===');
+    console.log('\n=== [B1~B4 AI Judge 평가 (Evaluation Rubric v0.2)] ===');
     const judgeReport = await evaluateBehaviorTranscript('MVP_E2E_TC001_EC002', transcript);
     console.log(JSON.stringify(judgeReport, null, 2));
   } finally {

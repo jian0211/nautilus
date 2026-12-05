@@ -29,7 +29,7 @@ export const EvidenceTypeSchema = z.enum([
 ]);
 
 /**
- * Exploration Card v0.2 단일 구조화 스키마 (docs/DESIGN.md 6절, docs/EVAL_RUBRIC_v0.2.md S4).
+ * Exploration Card v0.2 단일 구조화 스키마 (docs/product/goal-explorer/DESIGN.md 6절, EVALUATION.md S4).
  * - 단일 데이터에서 사용자용 요약(Summary)과 8개 필수 상세 섹션을 모두 생성해 일관성을 보장한다.
  * - S2 원칙에 따라 역량 점수·종합 점수 등 정량 점수 필드를 포함하지 않는다.
  * - 대화 원문 로그는 이 스키마에 포함하지 않는다.
