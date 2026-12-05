@@ -4,6 +4,8 @@
 - **Date**: `2026-12-02`
 - **Deciders**: `Tech Lead (Human)`
 
+> **후속 변경 참고**: 최초 검토한 CodeRabbit OSS는 Star 10개 미만 저장소 자동 리뷰 미지원 정책으로 이후 [`LLD-05`](../specs/05-cross-ai-pr-review.md)에서 제외되었으며, Paid Gemini 단독 도메인 리뷰 + 결정론적 정책 게이트 구조로 운영한다. (원본 결정 기록 보존을 위해 아래 본문은 수정하지 않음)
+
 ---
 
 ## Context and Problem Statement

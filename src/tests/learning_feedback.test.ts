@@ -493,6 +493,46 @@ describe('Stage 06 — Doc Gardening & Rule Pruning (doc:garden)', () => {
       await fs.rm(outDir, { recursive: true, force: true });
     }
   });
+
+  it('scans docs/README.md and docs/product/ (excluding archive/), blocks ARCHIVE_BACKREF, and warns on UNINDEXED_DOC', async () => {
+    const tmpDir = await createTempStage06Repo();
+    try {
+      await fs.mkdir(path.join(tmpDir, 'docs', 'product', 'mod', 'archive'), { recursive: true });
+      await fs.writeFile(
+        path.join(tmpDir, 'docs', 'product', 'mod', 'archive', 'OLD.md'),
+        '# Old\nSee [BrokenInArchive](./gone.md).\n',
+        'utf8',
+      );
+      await fs.writeFile(
+        path.join(tmpDir, 'docs', 'product', 'VISION.md'),
+        '# Vision\nSee [Archive](./mod/archive/OLD.md).\n',
+        'utf8',
+      );
+      await fs.writeFile(
+        path.join(tmpDir, 'docs', 'product', 'UNLISTED.md'),
+        '# Unlisted Active Doc\n',
+        'utf8',
+      );
+      await fs.writeFile(
+        path.join(tmpDir, 'docs', 'README.md'),
+        '# Docs Hub\n- [Vision](./product/VISION.md)\n',
+        'utf8',
+      );
+
+      const res = await runDocGardening(tmpDir, { strict: true, json: false });
+      assert.equal(res.ok, false);
+      const rules = res.report?.findings.map((f) => `${f.ruleId}:${f.file}`) ?? [];
+      assert.ok(rules.includes('ARCHIVE_BACKREF:docs/product/VISION.md'), rules.join(', '));
+      assert.ok(rules.includes('UNINDEXED_DOC:docs/README.md'), rules.join(', '));
+      // Broken link inside archive/ must NOT be scanned as an active doc error
+      assert.ok(
+        !res.report?.findings.some((f) => f.file.includes('/archive/')),
+        `archive/ should be excluded from active doc scan: ${rules.join(', ')}`,
+      );
+    } finally {
+      await fs.rm(tmpDir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('Stage 06 — Meta Evaluation (meta:eval) & Security Guards', () => {

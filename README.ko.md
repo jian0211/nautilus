@@ -23,7 +23,7 @@ flowchart LR
   S1["01 요건 · 설계<br/>독립 레드팀 감사"] -->|Gate 1: 인간 승인| S2["02 태스크 관리<br/>GitHub Issues / Board"]
   S2 --> S3["03 격리 구현<br/>Git Worktree / 실행 증명"]
   S3 --> S4["04 Fail-Closed CI<br/>로컬 훅 + 자동 검증"]
-  S4 --> S5["05 교차 AI 리뷰<br/>리스크 분류 / 안전 중단"]
+  S4 --> S5["05 자동 AI PR 리뷰<br/>리스크 분류 / 안전 중단"]
   S5 -->|Gate 2: 인간 머지| S6["06 학습 · 환류<br/>회고 / 정기 점검"]
   S6 -.->|규칙 · 문서 개선| S1
 ```
@@ -33,7 +33,7 @@ flowchart LR
 ## 주요 구성
 
 - **목표 탐색 AI 에이전트 (`goal_explorer`)**: 맥락 이해·근거 기반 탐색·방향 선택·구조화 요약 출력을 담당하는 에이전트입니다. 상태 머신과 출처 추출 같은 핵심 로직은 에이전트 프레임워크 비의존 순수 TypeScript로 분리해 평가 주도 개발(EDD)로 품질을 검증합니다.
-- **1인 AI-Native 개발 시스템**: 설계 게이트·태스크 분해·격리 구현·Fail-Closed CI·교차 AI PR 리뷰·학습 및 정기 점검까지 일관된 가드레일로 통합했습니다.
+- **1인 AI-Native 개발 시스템**: 설계 게이트·태스크 분해·격리 구현·Fail-Closed CI·자동 AI PR 리뷰·학습 및 정기 점검까지 일관된 가드레일로 통합했습니다.
 
 ---
 
@@ -44,5 +44,5 @@ flowchart LR
 - **핵심 기술**: TypeScript · Node.js · Google ADK · Gemini API (Google Search Grounding) · Zod · Biome · GitHub Actions
 - **버전 · 명령어 목록**: [`package.json`](./package.json)
 - **개발 규칙 · 워크플로**: [`AGENTS.md`](./AGENTS.md)
-- **설계 · 의사결정 문서**: [`docs/specs/`](./docs/specs) · [`docs/adr/`](./docs/adr) · [`docs/product/`](./docs/product)
+- **설계 · 의사결정 문서**: [`docs/README.md`](./docs/README.md)
 - **실행 결과 샘플**: [`examples/`](./examples)

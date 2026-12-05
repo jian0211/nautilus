@@ -23,7 +23,7 @@ flowchart LR
   S1["01 要件・設計<br/>独立レッドチーム監査"] -->|Gate 1: 人間承認| S2["02 タスク管理<br/>GitHub Issues / Board"]
   S2 --> S3["03 隔離実装<br/>Git Worktree / 実行証明"]
   S3 --> S4["04 Fail-Closed CI<br/>ローカルフック + 自動検証"]
-  S4 --> S5["05 交差 AI レビュー<br/>リスク分類 / 安全停止"]
+  S4 --> S5["05 自動 AI PR レビュー<br/>リスク分類 / 安全停止"]
   S5 -->|Gate 2: 人間マージ| S6["06 学習・還流<br/>振り返り / 定期点検"]
   S6 -.->|ルール・文書改善| S1
 ```
@@ -33,7 +33,7 @@ flowchart LR
 ## 主な構成
 
 - **目標探索 AI エージェント（`goal_explorer`）**: 文脈理解・根拠付き探索・方向性選択・構造化サマリー出力を担うエージェント。状態遷移や根拠抽出などのコアロジックはエージェントフレームワーク非依存の純粋 TypeScript として分離し、評価駆動開発（EDD）で品質を検証します。
-- **1人 AI-Native 開発システム**: 設計ゲート・タスク分割・隔離実装・Fail-Closed CI・交差 AI PR レビュー・学習および定期点検までを一貫したガードレールとして組み込んでいます。
+- **1人 AI-Native 開発システム**: 設計ゲート・タスク分割・隔離実装・Fail-Closed CI・自動 AI PR レビュー・学習および定期点検までを一貫したガードレールとして組み込んでいます。
 
 ---
 
@@ -44,7 +44,7 @@ flowchart LR
 - **コア技術**: TypeScript · Node.js · Google ADK · Gemini API (Google Search Grounding) · Zod · Biome · GitHub Actions
 - **バージョン・コマンド一覧**: [`package.json`](./package.json)
 - **開発ルール・ワークフロー**: [`AGENTS.md`](./AGENTS.md)
-- **設計・意思決定ドキュメント**: [`docs/specs/`](./docs/specs) · [`docs/adr/`](./docs/adr) · [`docs/product/`](./docs/product) *(原文は韓国語)*
+- **設計・意思決定ドキュメント**: [`docs/README.md`](./docs/README.md) *(原文は韓国語)*
 - **実行結果サンプル**: [`examples/`](./examples)
 
 ---

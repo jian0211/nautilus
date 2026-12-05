@@ -21,6 +21,8 @@ export interface GardenFinding {
   severity: GardenSeverity;
   ruleId:
     | 'BROKEN_LOCAL_LINK'
+    | 'ARCHIVE_BACKREF'
+    | 'UNINDEXED_DOC'
     | 'SYMLINK_ESCAPE'
     | 'MISSING_NPM_SCRIPT'
     | 'MISSING_PROTECTED_PATH'
@@ -224,6 +226,7 @@ async function collectMarkdownFilesInDir(
   dirAbs: string,
   recursive: boolean,
   findings: GardenFinding[],
+  excludeDirNames?: ReadonlySet<string>,
 ): Promise<string[]> {
   const results: string[] = [];
   let dirStat: fsSync.Stats;
@@ -264,8 +267,14 @@ async function collectMarkdownFilesInDir(
     }
 
     if (entry.isDirectory()) {
-      if (recursive) {
-        const nested = await collectMarkdownFilesInDir(rootReal, full, true, findings);
+      if (recursive && !excludeDirNames?.has(entry.name)) {
+        const nested = await collectMarkdownFilesInDir(
+          rootReal,
+          full,
+          true,
+          findings,
+          excludeDirNames,
+        );
         results.push(...nested);
       }
     } else if (entry.isFile() && entry.name.endsWith('.md')) {
@@ -411,9 +420,9 @@ export async function runDocGardening(
     }
   }
 
-  // 3. Collect active system docs (excluding SPIKE_LOG.md & .gitignore paths)
+  // 3. Collect active docs (excluding archive/ & .gitignore paths)
   const activeDocsAbs: string[] = [];
-  const topLevelDocs = ['AGENTS.md', 'README.md'];
+  const topLevelDocs = ['AGENTS.md', 'README.md', 'README.ko.md', 'docs/README.md'];
   for (const rel of topLevelDocs) {
     const full = path.join(rootReal, rel);
     try {
@@ -433,15 +442,30 @@ export async function runDocGardening(
     }
   }
 
-  const dirsToScan: Array<{ dir: string; recursive: boolean }> = [
+  const dirsToScan: Array<{
+    dir: string;
+    recursive: boolean;
+    excludeDirNames?: ReadonlySet<string>;
+  }> = [
     { dir: path.join(rootReal, 'docs', 'specs'), recursive: false },
     { dir: path.join(rootReal, 'docs', 'adr'), recursive: false },
+    {
+      dir: path.join(rootReal, 'docs', 'product'),
+      recursive: true,
+      excludeDirNames: new Set(['archive']),
+    },
     { dir: path.join(rootReal, '.agents', 'rules'), recursive: false },
     { dir: path.join(rootReal, '.github'), recursive: true },
   ];
 
   for (const item of dirsToScan) {
-    const files = await collectMarkdownFilesInDir(rootReal, item.dir, item.recursive, findings);
+    const files = await collectMarkdownFilesInDir(
+      rootReal,
+      item.dir,
+      item.recursive,
+      findings,
+      item.excludeDirNames,
+    );
     activeDocsAbs.push(...files);
   }
 
@@ -498,6 +522,9 @@ export async function runDocGardening(
   let checkedScripts = 0;
   let rulesEstimatedTokens = 0;
   let agentsMdLines = 0;
+  let hasDocsReadme = false;
+  const docsReadmeLinkedRel = new Set<string>();
+  const indexableDocsRel: string[] = [];
   const nowMs = deps.nowMs ?? Date.now();
 
   for (const absDoc of activeDocsAbs) {
@@ -511,6 +538,17 @@ export async function runDocGardening(
         detail: `문서 경로가 저장소 외부를 가리킵니다: ${relDoc}`,
       });
       continue;
+    }
+
+    if (relDoc === 'docs/README.md') {
+      hasDocsReadme = true;
+    } else if (
+      (relDoc.startsWith('docs/specs/') || relDoc.startsWith('docs/adr/')) &&
+      !relDoc.endsWith('_template.md')
+    ) {
+      indexableDocsRel.push(relDoc);
+    } else if (relDoc.startsWith('docs/product/')) {
+      indexableDocsRel.push(relDoc);
     }
 
     const content = await fs.readFile(absDoc, 'utf8');
@@ -575,6 +613,21 @@ export async function runDocGardening(
         continue;
       }
 
+      const targetRel = normalizeRepoPath(path.relative(rootReal, canonicalTarget));
+      if (/(?:^|\/)archive(?:\/|$)/.test(targetRel)) {
+        findings.push({
+          severity: 'error',
+          ruleId: 'ARCHIVE_BACKREF',
+          file: relDoc,
+          line: link.line,
+          detail: `활성 문서에서 archive/ 경로를 역참조할 수 없습니다: \`${link.target}\``,
+        });
+      }
+
+      if (relDoc === 'docs/README.md') {
+        docsReadmeLinkedRel.add(targetRel);
+      }
+
       // Check dangling symlink or missing file/dir
       try {
         const st = fsSync.lstatSync(resolvedTarget);
@@ -614,6 +667,7 @@ export async function runDocGardening(
     const isExecGuide =
       relDoc === 'AGENTS.md' ||
       relDoc === 'README.md' ||
+      relDoc === 'README.ko.md' ||
       (relDoc.startsWith('.agents/skills/') && relDoc.endsWith('/SKILL.md'));
     if (isExecGuide) {
       const refs = extractNpmRunScripts(content);
@@ -628,6 +682,20 @@ export async function runDocGardening(
             detail: `package.json에 존재하지 않는 npm 스크립트를 참조합니다: \`npm run ${ref.scriptName}\``,
           });
         }
+      }
+    }
+  }
+
+  // Warn if any active docs/specs, docs/adr, or docs/product file is missing from docs/README.md
+  if (hasDocsReadme) {
+    for (const docRel of indexableDocsRel) {
+      if (!docsReadmeLinkedRel.has(docRel)) {
+        findings.push({
+          severity: 'warning',
+          ruleId: 'UNINDEXED_DOC',
+          file: 'docs/README.md',
+          detail: `활성 문서가 docs/README.md 인덱스에 누락되었습니다: \`${docRel}\``,
+        });
       }
     }
   }

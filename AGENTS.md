@@ -7,9 +7,10 @@
 - `.agents/skills/` — 단계별 실행 매뉴얼 (`SKILL.md`)
 - `.agents/agents/` — 역할 분리 서브에이전트 지침 (예: `red-team-auditor.md`)
 - `.agents/hooks.json` — 로컬 1차 차단 규칙 (위험 명령, 민감 파일, 보호 설정 경로)
-- `docs/specs/` — 모듈별 상세설계(LLD, 4대 필수 표준)
+- `docs/README.md` — 문서 전체 인덱스, 수명주기(불변 vs Living) 및 독립성 원칙 (Hub)
+- `docs/specs/` — 모듈별 상세설계(LLD, 4대 필수 표준, 승인 스냅샷)
 - `docs/adr/` — 아키텍처 결정 기록(MADR 4.0)
-- `docs/product/` — 프로덕트(목표 탐색 에이전트) 비전·설계·평가 문서
+- `docs/product/` — 프로덕트(Nautilus) 비전·모듈 설계·평가 문서
 - `examples/` — 공개용 에이전트 실행 결과 샘플
 - `outputs/` — 로컬 개인 에이전트 실행 결과물 (커밋 차단)
 - `src/` — 제품 코드(`agents/`, `domain/`, `eval/`) 및 검증 스크립트(`scripts/`, `tests/`)

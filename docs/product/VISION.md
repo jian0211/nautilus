@@ -32,13 +32,11 @@ flowchart LR
   2. **`2. Context`**: 동기, 현재 상황, 관련 경험, 시간/환경 제약 조건
   3. **`7. Remaining Questions`**: 앞단에서 미확인으로 남겨둔 제약 조건 및 추가 확인 항목
 - **앞단 실사용에서 인계된 공통 설계 원칙 · 교훈**:
-  - **4대 원칙 계승 (`P1~P4`)**: Human Agency(사용자가 직접 결정), Adaptive Interaction, Meaningful Interaction(한 턴에 반응 대상 하나), Intellectual Integrity(사실·추론 구분, 정량 점수·성격 단정 배제).
+  - **4대 원칙 계승 (`P1~P4`)**: Human Agency(사용자가 직접 결정), Adaptive Exploration, Meaningful Interaction(한 턴에 반응 대상 하나), Intellectual Integrity(사실·추론 구분, 정량 점수·성격 단정 배제).
   - **UX 교훈 (응답 지연 최소화)**: `goal_explorer` 실사용에서 턴당 직렬 모델 호출(2~5회)과 `stream: false` 대기로 11~65초 지연이 체감됨 → Helm 설계 시 도구 호출 최소화·스트리밍·응답 지연 예산을 초기부터 고려한다.
 
 ---
 
-## 3. 프로덕트 문서 운영 원칙 (이중 관리 금지)
+## 3. 문서 운영 기준
 
-- 본 파일(`docs/product/VISION.md`)은 **제품 전체 비전·모듈 경계·모듈 간 계약**만 유지하는 단일 진입점이다.
-- **신규 모듈(Helm 이후)의 상세설계**는 `docs/product/`에 별도 설계서를 중복 생성하지 않고, 6단계 개발 시스템의 공식 **LLD (`docs/specs/NN-*.md`)** 1개만 단일 진실원(SSOT)으로 작성한다.
-- 완료된 과거 스파이크·평가·실사용 기록은 [`goal-explorer/archive/`](./goal-explorer/archive)에 보관하며 일상 작업 시 수정하지 않는다.
+- 문서 수명주기(`Living` vs `Point-in-Time` vs `Archive`), 신규 모듈(`Helm` 이후) LLD 작성 위치 및 독립성 원칙은 [`docs/README.md`](../README.md)를 단일 기준(SSOT)으로 따른다.
