@@ -55,7 +55,8 @@ export function createBehaviorJudgeAgent(model = DEFAULT_JUDGE_MODEL): LlmAgent 
   return new LlmAgent({
     name: 'sonar_behavior_judge',
     model,
-    description: 'Evaluates Sonar conversation transcripts against EVAL_RUBRIC_v0.2 (B1~B4).',
+    description:
+      'Evaluates goal_explorer conversation transcripts against docs/product/goal-explorer/EVALUATION.md (B1~B4).',
     outputSchema: BehaviorEvalReportSchema,
     instruction: [
       '당신은 Nautilus / Sonar 프로젝트의 에이전트 행동 평가자(AI Judge)입니다.',
@@ -94,7 +95,7 @@ export async function evaluateBehaviorTranscript(
     `시나리오 ID: ${scenarioId}`,
     ...(executionContext ? ['', '## 시스템 실행 사실 (검증용 컨텍스트)', executionContext] : []),
     '',
-    '아래 대화 기록을 EVAL_RUBRIC_v0.2 기준으로 평가해 JSON으로 출력하세요.',
+    '아래 대화 기록을 Evaluation Rubric v0.2 (docs/product/goal-explorer/EVALUATION.md) 기준으로 평가해 JSON으로 출력하세요.',
     '',
     ...transcript.map((t) => `[Turn ${t.turn} - ${t.role}] ${t.text}`),
   ].join('\n');

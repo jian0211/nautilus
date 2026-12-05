@@ -188,7 +188,13 @@ function renderMarkdownReport(results: ScenarioEvaluationResult[]): string {
     );
   }
 
-  lines.push('', '---', '', '## 2. 시나리오별 상세 평가 기록 (EVAL_RUBRIC_v0.2 §5 형식)', '');
+  lines.push(
+    '',
+    '---',
+    '',
+    '## 2. 시나리오별 상세 평가 기록 (Evaluation Rubric v0.2 §5 형식)',
+    '',
+  );
 
   for (const r of results) {
     lines.push(
