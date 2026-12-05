@@ -46,3 +46,7 @@ flowchart LR
 - **開発ルール・ワークフロー**: [`AGENTS.md`](./AGENTS.md)
 - **設計・意思決定ドキュメント**: [`docs/specs/`](./docs/specs) · [`docs/adr/`](./docs/adr) · [`docs/product/`](./docs/product) *(原文は韓国語)*
 - **実行結果サンプル**: [`examples/`](./examples)
+
+---
+
+> **Note**: 個人開発・ポートフォリオ用のリポジトリのため、外部からの Issue / PR は受け付けていません。
