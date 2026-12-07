@@ -5,7 +5,6 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -15,8 +14,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  typecheck:
-    name: Typecheck
+  ci-gate:
+    name: ci-gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -26,77 +25,6 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - run: npm run typecheck
-
-  lint:
-    name: Biome Lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: 'npm'
-      - run: npm ci
       - run: npm run lint
-
-  test:
-    name: Unit Tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: 'npm'
-      - run: npm ci
       - run: npm test
-
-  doc-guard:
-    name: Doc Guard
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: 'npm'
-      - run: npm ci
       - run: npm run guard:docs
-
-  ci-gate:
-    name: ci-gate
-    runs-on: ubuntu-latest
-    needs: [typecheck, lint, test, doc-guard]
-    if: always()
-    env:
-      RES_TYPECHECK: ${{ needs.typecheck.result }}
-      RES_LINT: ${{ needs.lint.result }}
-      RES_TEST: ${{ needs.test.result }}
-      RES_DOC_GUARD: ${{ needs.doc-guard.result }}
-    steps:
-      - name: Enforce Fail-Closed aggregation (reject skipped/cancelled/failure)
-        run: |
-          set -euo pipefail
-          echo "typecheck=${RES_TYPECHECK}"
-          echo "lint=${RES_LINT}"
-          echo "test=${RES_TEST}"
-          echo "doc-guard=${RES_DOC_GUARD}"
-
-          FAILED=0
-          for pair in \
-            "typecheck:${RES_TYPECHECK}" \
-            "lint:${RES_LINT}" \
-            "test:${RES_TEST}" \
-            "doc-guard:${RES_DOC_GUARD}"; do
-            job="${pair%%:*}"
-            res="${pair#*:}"
-            if [ "$res" != "success" ]; then
-              echo "::error::Fail-Closed ci-gate rejected job '${job}' with status '${res}' (only 'success' is accepted)."
-              FAILED=1
-            fi
-          done
-
-          if [ "$FAILED" -ne 0 ]; then
-            exit 1
-          fi
-          echo "PASS: All 4 upstream jobs succeeded."
