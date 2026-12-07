@@ -72,14 +72,8 @@
     "biome.json",
     "package.json",
     "tsconfig.json",
-    "src/scripts/hooks_config.ts",
-    "src/scripts/local_guard.ts",
-    "src/scripts/check_cheats.ts",
-    "src/scripts/verify_design_gate.ts",
-    "src/scripts/pr_review_policy.ts",
-    "src/scripts/pr_review_runner.ts",
-    "src/scripts/learning_digest.ts",
-    "src/scripts/doc_gardening.ts",
-    "src/scripts/meta_eval.ts"
+    "guardrails/tsconfig.json",
+    "guardrails/commit_guard.ts",
+    "guardrails/doc_guard.ts"
   ]
 }

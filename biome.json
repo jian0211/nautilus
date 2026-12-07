@@ -1,7 +1,7 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "files": {
-    "includes": ["src/**/*.ts"]
+    "includes": ["src/**/*.ts", "guardrails/**/*.ts"]
   },
   "formatter": {
     "enabled": true,
@@ -26,5 +26,52 @@
         "noTsIgnore": "error"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["src/agents/*/domain/*.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@google/adk": "순수 domain/ 모듈은 @google/adk 런타임에 의존할 수 없습니다.",
+                  "node:fs": "순수 domain/ 모듈은 파일 시스템 I/O에 의존할 수 없습니다 (tools/로 분리하세요).",
+                  "node:fs/promises": "순수 domain/ 모듈은 파일 시스템 I/O에 의존할 수 없습니다 (tools/로 분리하세요)."
+                },
+                "patterns": [
+                  {
+                    "group": ["../tools/*", "../evals/*", "../agent*", "../instruction*", "../*.subagent*"],
+                    "message": "순수 domain/ 모듈은 같은 에이전트의 tools/·evals/·agent/·instruction을 참조할 수 없습니다."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/agents/*/instruction.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["./tools/*"],
+                    "message": "instruction.ts는 tools/에 역의존할 수 없습니다 (domain/만 참조하세요)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
