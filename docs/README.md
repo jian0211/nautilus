@@ -10,7 +10,8 @@
 
 * **`.agents/`** — **공장 직원 매뉴얼**: 코드를 짜는 AI 도우미가 지키는 작업 규칙과 절차
 * **`docs/`** — **문서 방 (현재 위치)**: 설계서, 기술 선택 이유, 제품 기획서
-* **`src/`** — **실제 코드 방**: 목표 탐색 AI 제품 코드(`agents/`, `domain/`)와 자동 검사 스크립트(`scripts/`, `tests/`)
+* **`guardrails/`** — **자동 가드레일**: 커밋 유출 차단(`commit_guard.ts`)과 문서 감시(`doc_guard.ts`)
+* **`src/`** — **순수 제품 코드 방**: 에이전트별 응집 모듈 (`agents/<모듈명>/`: `domain/`, `tools/`, `evals/`)
 
 ---
 
@@ -34,7 +35,7 @@
 1. **파일 하나만 열어도 바로 이해되게 쓰기** *(단독 완결)* — 앞뒤 문서를 먼저 읽어야 이해되는 표현을 피합니다.
 2. **같은 내용 복붙 금지, 원본 파일 1곳만 믿기** *(SSOT)* — 보호 경로·스크립트 목록 같은 최신 설정은 실제 설정 파일(`.agents/hooks.json`, `package.json`) 한 곳만 원본으로 둡니다.
 3. **이 안내판(`docs/README.md`)에서 아래로만 연결** *(단방향 Hub → Spoke)* — 개별 문서끼리 서로를 가리키는 순환 참조를 만들지 않습니다.
-4. **창고(`archive/`)는 완전 격리** — `archive/`를 통째로 치워도 활성 문서가 깨지지 않아야 합니다. *(활성 문서가 `archive/`를 링크하면 `npm run doc:garden`이 자동 차단합니다.)*
+4. **창고(`archive/`)는 완전 격리** — `archive/`를 통째로 치워도 활성 문서가 깨지지 않아야 합니다. *(활성 문서가 `archive/`를 링크하면 `npm run guard:docs`가 자동 차단합니다.)*
 
 ---
 
@@ -43,17 +44,18 @@
 ### A. 개발 시스템 (AI-Native SDLC)
 
 * **상세설계 스냅샷 (`docs/specs/`)**
-  * [`01-requirements-design-gate.md`](./specs/01-requirements-design-gate.md) — 01단계 요건·설계 게이트 (`verify:design-gate`, 레드팀 감사)
-  * [`02-safety-net-foundation.md`](./specs/02-safety-net-foundation.md) — 안전망 기초 (`AGENTS.md`, `hooks.json`, `ci-gate`, `check:cheats`)
-  * [`03-github-task-management.md`](./specs/03-github-task-management.md) — 02단계 GitHub 태스크 분해·린트·보드 동기화 (`tasks:lint`, `tasks:sync`)
-  * [`04-isolated-build-and-proof.md`](./specs/04-isolated-build-and-proof.md) — 03단계 격리 Worktree·Showboat 실행 증명 (`worktree:*`, `proof:run`)
-  * [`05-cross-ai-pr-review.md`](./specs/05-cross-ai-pr-review.md) — 05단계 자동 AI PR 리뷰·3라운드 캡·서킷 브레이커 (`review:pr`)
-  * [`06-learning-and-feedback-loop.md`](./specs/06-learning-and-feedback-loop.md) — 06단계 1분 카드·주간 퀴즈·문서 정원사·메타 평가 (`learn:*`, `doc:garden`, `meta:eval`)
+  * [`01-requirements-design-gate.md`](./specs/01-requirements-design-gate.md) — 01단계 요건·설계 게이트 (초기 스냅샷)
+  * [`02-safety-net-foundation.md`](./specs/02-safety-net-foundation.md) — 안전망 기초 (초기 스냅샷)
+  * [`03-github-task-management.md`](./specs/03-github-task-management.md) — 02단계 GitHub 태스크 관리 (초기 스냅샷)
+  * [`04-isolated-build-and-proof.md`](./specs/04-isolated-build-and-proof.md) — 03단계 격리 Worktree·실행 증명 (초기 스냅샷)
+  * [`05-cross-ai-pr-review.md`](./specs/05-cross-ai-pr-review.md) — 05단계 자동 AI PR 리뷰 (초기 스냅샷)
+  * [`06-learning-and-feedback-loop.md`](./specs/06-learning-and-feedback-loop.md) — 06단계 학습·문서 정원사·메타 평가 (초기 스냅샷)
 * **아키텍처 결정 기록 (`docs/adr/`)**
   * [`0001-safety-net-biome-and-githooks.md`](./adr/0001-safety-net-biome-and-githooks.md) — Biome + `.githooks` + 단일 `ci-gate` 선택
   * [`0002-github-issues-as-task-ssot.md`](./adr/0002-github-issues-as-task-ssot.md) — GitHub Issues/Projects v2 태스크 SSOT 결정
   * [`0003-cross-ai-pr-review-and-shadow-mode.md`](./adr/0003-cross-ai-pr-review-and-shadow-mode.md) — PR 리뷰 워크플로 분리·봇 마커·Shadow Mode 결정
   * [`0004-learning-feedback-and-doc-gardening.md`](./adr/0004-learning-feedback-and-doc-gardening.md) — 0원 결정론적 학습·정원사 코어 및 주간 Issue 다이제스트 결정
+  * [`0005-lightweight-root-guardrails-and-biome.md`](./adr/0005-lightweight-root-guardrails-and-biome.md) — Biome 위임 및 루트 `guardrails/` 2종 체제 슬림화 결정
 
 ### B. 프로덕트 (Nautilus)
 
