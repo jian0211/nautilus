@@ -2,7 +2,7 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { InMemoryRunner, type Event } from '@google/adk';
-import { rootAgent as sonarAgent } from '../agents/goal_explorer/agent.js';
+import { rootAgent as sonarAgent } from '../agent.js';
 import {
   deduplicateGroundingSources,
   SONAR_GROUNDING_STATE_KEY,
@@ -13,12 +13,12 @@ import {
   evaluateBehaviorTranscript,
   type BehaviorEvalReport,
   type TranscriptTurn,
-} from '../eval/behavior_judge.js';
+} from './judge.js';
 import {
   EDD_SCENARIOS,
   type EddScenario,
   type SystemCheckResult,
-} from '../eval/scenarios.js';
+} from './scenarios.js';
 
 interface ScenarioEvaluationResult {
   scenarioId: string;
@@ -239,6 +239,25 @@ function renderMarkdownReport(results: ScenarioEvaluationResult[]): string {
 
     lines.push('');
   }
+
+  lines.push(
+    '---',
+    '',
+    '## 사용자 가치 수동 기록 (`V1`~`V4`, 실사용 시 사용자 본인 작성)',
+    '',
+    '| ID | 기준 | 판정 (`충족`/`부분 충족`/`미충족`/`미확인`) | 사유 |',
+    '|---|---|---|---|',
+    '| **V1** | Discovery | `미확인` | |',
+    '| **V2** | Metacognition | `미확인` | |',
+    '| **V3** | Direction | `미확인` | |',
+    '| **V4** | Experience | `미확인` | |',
+    '',
+    '## 회고 및 다음 개선 판단 (자동 구현과 분리)',
+    '',
+    '- 실패 원인 요약:',
+    '- 다음 개선 대상 (`prompt` / `domain` / `evals/scenarios`):',
+    '',
+  );
 
   return lines.join('\n');
 }

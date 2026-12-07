@@ -3,7 +3,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import assert from 'node:assert/strict';
 import { InMemoryRunner, type Event } from '@google/adk';
-import { rootAgent as sonarAgent } from '../agents/goal_explorer/agent.js';
+import { rootAgent as sonarAgent } from '../agent.js';
 import {
   deduplicateGroundingSources,
   SONAR_GROUNDING_STATE_KEY,
@@ -13,7 +13,7 @@ import { SONAR_STATE_KEY, type SonarSessionState } from '../domain/state.js';
 import {
   evaluateBehaviorTranscript,
   type TranscriptTurn,
-} from '../eval/behavior_judge.js';
+} from './judge.js';
 
 /**
  * 목표 탐색 에이전트(goal_explorer) 통합 E2E 검증 스크립트.
