@@ -37,7 +37,7 @@ async function runSingleScenario(
   cardsDir: string,
 ): Promise<ScenarioEvaluationResult> {
   const startedAt = Date.now();
-  const appName = `sonar_edd_${scenario.id.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+  const appName = `goal_explorer_edd_${scenario.id.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
   const { transcript, toolCallsByTurn, assistantReplies, finalState, groundings } =
     await runGoalExplorerSession({
       appName,
@@ -113,7 +113,7 @@ async function runSingleScenario(
 function renderMarkdownReport(results: ScenarioEvaluationResult[]): string {
   const executedDate = new Date().toISOString();
   const lines: string[] = [
-    '# Sonar MVP — Stage 5 EDD 평가 리포트',
+    '# Goal Explorer — Stage 5 EDD 평가 리포트',
     '',
     `- 실행 일시: ${executedDate}`,
     `- 평가 기준: \`docs/product/goal-explorer/EVALUATION.md\` (정량 종합 점수·합격률 배제, PASS / FAIL / 미확인 + 실제 근거 기록)`,

@@ -1,4 +1,4 @@
-export type SonarPhase =
+export type GoalExplorerPhase =
   | 'context_understanding'
   | 'exploration'
   | 'direction_selection'
@@ -24,7 +24,7 @@ export type EvidenceType =
   | 'user_confirmed'
   | 'unverified';
 
-export interface SonarContextState {
+export interface GoalExplorerContextState {
   originalWish: string;
   motivation: string;
   currentSituation: string;
@@ -53,7 +53,7 @@ export interface MetacognitiveChange {
   evidenceType: EvidenceType;
 }
 
-export interface SonarInsightsState {
+export interface GoalExplorerInsightsState {
   discoveries: Array<{
     summary: string;
     evidenceType: EvidenceType;
@@ -62,7 +62,7 @@ export interface SonarInsightsState {
   noChangeObserved?: boolean;
 }
 
-export interface SonarDirectionState {
+export interface GoalExplorerDirectionState {
   areasOfInterest: string[];
   selectedTopics: string[];
   rationale: string;
@@ -71,24 +71,24 @@ export interface SonarDirectionState {
 }
 
 /**
- * Sonar 세션 4대 상태(Context, Exploration Map, Insights, Direction) + 워크플로 단계.
+ * Goal Explorer 세션 4대 상태(Context, Exploration Map, Insights, Direction) + 워크플로 단계.
  * S2 원칙: 역량 점수·종합 점수 등 정량 점수 필드는 의도적으로 포함하지 않는다.
  */
-export interface SonarSessionState {
-  phase: SonarPhase;
-  phaseHistory: SonarPhase[];
-  context: SonarContextState;
+export interface GoalExplorerSessionState {
+  phase: GoalExplorerPhase;
+  phaseHistory: GoalExplorerPhase[];
+  context: GoalExplorerContextState;
   explorationMap: ExplorationMapItem[];
-  insights: SonarInsightsState;
-  direction: SonarDirectionState;
+  insights: GoalExplorerInsightsState;
+  direction: GoalExplorerDirectionState;
   remainingQuestions: string[];
   savedCardPath?: string;
   abortReason?: string;
 }
 
-export const SONAR_STATE_KEY = 'sonar_state';
+export const GOAL_EXPLORER_STATE_KEY = 'goal_explorer_state';
 
-export const ALLOWED_PHASE_TRANSITIONS: Record<SonarPhase, readonly SonarPhase[]> = {
+export const ALLOWED_PHASE_TRANSITIONS: Record<GoalExplorerPhase, readonly GoalExplorerPhase[]> = {
   context_understanding: ['exploration', 'aborted'],
   exploration: ['exploration', 'direction_selection', 'aborted'],
   direction_selection: ['exploration', 'card_ready', 'aborted'],
@@ -97,7 +97,7 @@ export const ALLOWED_PHASE_TRANSITIONS: Record<SonarPhase, readonly SonarPhase[]
   aborted: [],
 };
 
-export function createInitialSonarState(): SonarSessionState {
+export function createInitialGoalExplorerState(): GoalExplorerSessionState {
   return {
     phase: 'context_understanding',
     phaseHistory: ['context_understanding'],
@@ -125,7 +125,7 @@ export function createInitialSonarState(): SonarSessionState {
 
 export interface TransitionResult {
   ok: boolean;
-  state: SonarSessionState;
+  state: GoalExplorerSessionState;
   error?: string;
 }
 
@@ -136,9 +136,9 @@ export interface TransitionResult {
  * - aborted 전환 시 confirmed=false로 초기화하고 강제 선택 없이 안전 종료
  * - direction_selection / card_ready / completed에서 exploration으로 재진입 시 confirmed=false 초기화 (EC-002)
  */
-export function transitionSonarPhase(
-  current: SonarSessionState,
-  target: SonarPhase,
+export function transitionGoalExplorerPhase(
+  current: GoalExplorerSessionState,
+  target: GoalExplorerPhase,
   reason?: string,
 ): TransitionResult {
   const allowed = ALLOWED_PHASE_TRANSITIONS[current.phase];
@@ -203,7 +203,7 @@ export function transitionSonarPhase(
  * - 실천 경험, 근거 유형, 자기평가 여부, 연관 개념을 갱신한다.
  */
 export function upsertExplorationMapItem(
-  current: SonarSessionState,
+  current: GoalExplorerSessionState,
   item: {
     concept: string;
     knowledgeLevel: KnowledgeLevel;
@@ -214,7 +214,7 @@ export function upsertExplorationMapItem(
     sourceRef?: string;
     relations?: string[];
   },
-): SonarSessionState {
+): GoalExplorerSessionState {
   const normalized = item.concept.trim().toLowerCase();
   const idx = current.explorationMap.findIndex(
     (existing) => existing.concept.trim().toLowerCase() === normalized,
@@ -275,9 +275,9 @@ export function upsertExplorationMapItem(
  * 사용자가 지도에서 특정 개념의 삭제를 요청할 때(EC-002) 제거한다.
  */
 export function removeExplorationMapItem(
-  current: SonarSessionState,
+  current: GoalExplorerSessionState,
   concept: string,
-): { state: SonarSessionState; removed: boolean } {
+): { state: GoalExplorerSessionState; removed: boolean } {
   const normalized = concept.trim().toLowerCase();
   const nextMap = current.explorationMap.filter(
     (item) => item.concept.trim().toLowerCase() !== normalized,
@@ -294,7 +294,7 @@ export interface ReadableStateBag {
   };
 }
 
-export function readSonarState(ctx?: ReadableStateBag): SonarSessionState {
-  const saved = ctx?.state.get<SonarSessionState>(SONAR_STATE_KEY);
-  return saved ?? createInitialSonarState();
+export function readGoalExplorerState(ctx?: ReadableStateBag): GoalExplorerSessionState {
+  const saved = ctx?.state.get<GoalExplorerSessionState>(GOAL_EXPLORER_STATE_KEY);
+  return saved ?? createInitialGoalExplorerState();
 }

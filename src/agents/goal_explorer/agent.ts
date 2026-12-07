@@ -1,6 +1,6 @@
 import { AgentTool, LlmAgent } from '@google/adk';
-import { buildSonarInstruction } from './instruction.js';
-import { sonarStateAndCardTools } from './tools/index.js';
+import { buildGoalExplorerInstruction } from './instruction.js';
+import { goalExplorerTools } from './tools/index.js';
 import { webResearcherAgent } from './web_researcher.subagent.js';
 
 const MODEL = process.env.GEMINI_MODEL ?? 'gemini-flash-latest';
@@ -19,9 +19,9 @@ export const rootAgent = new LlmAgent({
   model: MODEL,
   description:
     'Nautilus Goal Explorer — 개인의 막연한 소망을 탐색하고 자기 이해를 바탕으로 성장 방향을 선택해 구조화된 탐색 결과 요약을 생성하는 에이전트',
-  instruction: buildSonarInstruction,
+  instruction: buildGoalExplorerInstruction,
   tools: [
     new AgentTool({ agent: webResearcherAgent }),
-    ...sonarStateAndCardTools,
+    ...goalExplorerTools,
   ],
 });

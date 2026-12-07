@@ -4,10 +4,10 @@ import * as path from 'node:path';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildExplorationCardFromState } from '../../domain/exploration_card.js';
-import type { SonarSessionState } from '../../domain/state.js';
+import type { GoalExplorerSessionState } from '../../domain/state.js';
 import { saveExplorationCardMarkdown } from '../card_storage.js';
 
-const CONFIRMED_STATE: SonarSessionState = {
+const CONFIRMED_STATE: GoalExplorerSessionState = {
   phase: 'card_ready',
   phaseHistory: ['context_understanding', 'exploration', 'direction_selection', 'card_ready'],
   context: {

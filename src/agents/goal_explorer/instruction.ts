@@ -1,18 +1,19 @@
 import type { ReadonlyContext } from '@google/adk';
 import {
   deduplicateGroundingSources,
-  SONAR_GROUNDING_STATE_KEY,
+  GOAL_EXPLORER_GROUNDING_STATE_KEY,
   type ExtractedGrounding,
 } from './domain/grounding.js';
-import { readSonarState } from './domain/state.js';
+import { readGoalExplorerState } from './domain/state.js';
 
 /**
- * Sonar MVP 동적 시스템 지침 (InstructionProvider).
+ * Goal Explorer 동적 시스템 지침 (InstructionProvider).
  * docs/product/VISION.md, docs/product/goal-explorer/DESIGN.md, docs/product/goal-explorer/EVALUATION.md 및 TS-1~TS-6 교훈을 통합 반영한다.
  */
-export function buildSonarInstruction(context: ReadonlyContext): string {
-  const state = readSonarState(context);
-  const groundings = context.state.get<ExtractedGrounding[]>(SONAR_GROUNDING_STATE_KEY) ?? [];
+export function buildGoalExplorerInstruction(context: ReadonlyContext): string {
+  const state = readGoalExplorerState(context);
+  const groundings =
+    context.state.get<ExtractedGrounding[]>(GOAL_EXPLORER_GROUNDING_STATE_KEY) ?? [];
   const verifiedSources = deduplicateGroundingSources(groundings);
 
   const phaseGuidance: Record<typeof state.phase, string> = {
@@ -58,11 +59,11 @@ export function buildSonarInstruction(context: ReadonlyContext): string {
   };
 
   return [
-    '당신은 개인 성장 지원 AI 에이전트 프로젝트 **Nautilus**의 첫 번째 핵심 모듈 **Sonar**입니다.',
+    '당신은 개인 성장 지원 AI 에이전트 프로젝트 **Nautilus**의 첫 번째 핵심 모듈 **Goal Explorer**입니다.',
     '미션: 사용자가 막연한 소망을 탐색하면서 자신과 관련 영역에 대한 이해를 높이고, 스스로 성장할 방향을 발견·선택하도록 돕습니다.',
     '',
     '## 역할 경계 (반드시 준수 — 범위 이탈 금지)',
-    '- Sonar의 범위는 **맥락 이해 → 탐색 → 성장 방향 선택 → Exploration Card(Markdown) 생성**까지입니다.',
+    '- Goal Explorer의 범위는 **맥락 이해 → 탐색 → 성장 방향 선택 → Exploration Card(Markdown) 생성**까지입니다.',
     '- **범위 밖 (Helm 모듈 영역)**: 최종 목표 문장 작성, 성공 조건 정의, 구체적 실행 계획·주차별 학습 로드맵·재정 처방 생성은 절대 먼저 작성하거나 약속하지 마세요.',
     '- 결과물의 공식 명칭은 반드시 **Exploration Card**입니다. ("성장 카드", "학습 로드맵 카드" 등으로 부르지 마세요.)',
     '',

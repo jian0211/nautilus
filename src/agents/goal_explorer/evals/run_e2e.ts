@@ -27,7 +27,7 @@ async function main() {
 
   try {
     const { transcript, finalState, groundings } = await runGoalExplorerSession({
-      appName: 'sonar_mvp_e2e',
+      appName: 'goal_explorer_e2e',
       userId: 'e2e_tester',
       turns: script,
       onTurnComplete: ({ turn, reply, tools, state }) => {

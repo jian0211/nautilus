@@ -6,9 +6,9 @@ import {
   renderExplorationCardSummary,
 } from '../exploration_card.js';
 import { extractGroundingSources } from '../grounding.js';
-import type { SonarSessionState } from '../state.js';
+import type { GoalExplorerSessionState } from '../state.js';
 
-function makeConfirmedState(overrides?: Partial<SonarSessionState>): SonarSessionState {
+function makeConfirmedState(overrides?: Partial<GoalExplorerSessionState>): GoalExplorerSessionState {
   return {
     phase: 'card_ready',
     phaseHistory: ['context_understanding', 'exploration', 'direction_selection', 'card_ready'],

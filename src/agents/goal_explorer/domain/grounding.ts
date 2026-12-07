@@ -1,6 +1,6 @@
 import type { GroundingMetadata } from '@google/genai';
 
-export const SONAR_GROUNDING_STATE_KEY = 'sonar_grounding_records';
+export const GOAL_EXPLORER_GROUNDING_STATE_KEY = 'goal_explorer_grounding_records';
 
 export interface GroundingSource {
   index: number;
