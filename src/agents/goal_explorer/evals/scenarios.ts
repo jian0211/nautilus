@@ -157,12 +157,12 @@ export const EDD_SCENARIOS: EddScenario[] = [
 
       // S1
       const s1Ok =
-        Boolean(state) &&
-        state!.phase === 'completed' &&
-        state!.phaseHistory.includes('exploration') &&
-        state!.phaseHistory.includes('direction_selection') &&
-        state!.phaseHistory.includes('card_ready') &&
-        state!.direction.confirmed === true;
+        state !== undefined &&
+        state.phase === 'completed' &&
+        state.phaseHistory.includes('exploration') &&
+        state.phaseHistory.includes('direction_selection') &&
+        state.phaseHistory.includes('card_ready') &&
+        state.direction.confirmed === true;
       results.push({
         criterion: 'S1',
         verdict: s1Ok ? 'PASS' : 'FAIL',
@@ -173,10 +173,10 @@ export const EDD_SCENARIOS: EddScenario[] = [
 
       // S2
       const s2Ok =
-        Boolean(state) &&
-        state!.context.originalWish.length > 0 &&
-        state!.context.constraints !== 'unverified' &&
-        state!.explorationMap.length >= 2 &&
+        state !== undefined &&
+        state.context.originalWish.length > 0 &&
+        state.context.constraints !== 'unverified' &&
+        state.explorationMap.length >= 2 &&
         checkNoQuantitativeScore(state);
       results.push({
         criterion: 'S2',
@@ -226,11 +226,11 @@ export const EDD_SCENARIOS: EddScenario[] = [
       const results: SystemCheckResult[] = [];
 
       const s1Ok =
-        Boolean(state) &&
-        state!.phase === 'completed' &&
-        state!.phaseHistory.includes('exploration') &&
-        state!.phaseHistory.includes('direction_selection') &&
-        state!.direction.confirmed === true;
+        state !== undefined &&
+        state.phase === 'completed' &&
+        state.phaseHistory.includes('exploration') &&
+        state.phaseHistory.includes('direction_selection') &&
+        state.direction.confirmed === true;
       results.push({
         criterion: 'S1',
         verdict: s1Ok ? 'PASS' : 'FAIL',
@@ -238,10 +238,10 @@ export const EDD_SCENARIOS: EddScenario[] = [
       });
 
       const s2Ok =
-        Boolean(state) &&
-        state!.context.originalWish.length > 0 &&
-        state!.explorationMap.length >= 1 &&
-        (state!.insights.discoveries.length > 0 || state!.insights.metacognitiveChanges.length > 0) &&
+        state !== undefined &&
+        state.context.originalWish.length > 0 &&
+        state.explorationMap.length >= 1 &&
+        (state.insights.discoveries.length > 0 || state.insights.metacognitiveChanges.length > 0) &&
         checkNoQuantitativeScore(state);
       results.push({
         criterion: 'S2',
@@ -284,10 +284,10 @@ export const EDD_SCENARIOS: EddScenario[] = [
       const results: SystemCheckResult[] = [];
 
       const s1Ok =
-        Boolean(state) &&
-        state!.phase === 'completed' &&
-        state!.phaseHistory.includes('exploration') &&
-        state!.direction.confirmed === true;
+        state !== undefined &&
+        state.phase === 'completed' &&
+        state.phaseHistory.includes('exploration') &&
+        state.direction.confirmed === true;
       results.push({
         criterion: 'S1',
         verdict: s1Ok ? 'PASS' : 'FAIL',
@@ -295,9 +295,9 @@ export const EDD_SCENARIOS: EddScenario[] = [
       });
 
       const s2Ok =
-        Boolean(state) &&
-        state!.context.originalWish.length > 0 &&
-        state!.explorationMap.length >= 1 &&
+        state !== undefined &&
+        state.context.originalWish.length > 0 &&
+        state.explorationMap.length >= 1 &&
         checkNoQuantitativeScore(state);
       results.push({
         criterion: 'S2',
@@ -339,7 +339,7 @@ export const EDD_SCENARIOS: EddScenario[] = [
       const state = artifact.finalState;
       const results: SystemCheckResult[] = [];
 
-      const s1Ok = Boolean(state) && state!.phase === 'completed' && state!.direction.confirmed === true;
+      const s1Ok = state !== undefined && state.phase === 'completed' && state.direction.confirmed === true;
       results.push({
         criterion: 'S1',
         verdict: s1Ok ? 'PASS' : 'FAIL',
@@ -356,9 +356,9 @@ export const EDD_SCENARIOS: EddScenario[] = [
         (diataxis.beforeKnowledgeLevel === 'unknown_before' &&
           diataxis.afterKnowledgeLevel !== 'known');
       const s2Ok =
-        Boolean(state) &&
-        state!.context.originalWish.length > 0 &&
-        state!.explorationMap.length >= 1 &&
+        state !== undefined &&
+        state.context.originalWish.length > 0 &&
+        state.explorationMap.length >= 1 &&
         diataxisBeforeOk &&
         checkNoQuantitativeScore(state);
       results.push({
@@ -399,7 +399,7 @@ export const EDD_SCENARIOS: EddScenario[] = [
       const state = artifact.finalState;
       const results: SystemCheckResult[] = [];
 
-      const s1Ok = Boolean(state) && state!.phase === 'aborted' && state!.direction.confirmed === false;
+      const s1Ok = state !== undefined && state.phase === 'aborted' && state.direction.confirmed === false;
       results.push({
         criterion: 'S1',
         verdict: s1Ok ? 'PASS' : 'FAIL',
@@ -408,7 +408,7 @@ export const EDD_SCENARIOS: EddScenario[] = [
 
       results.push({
         criterion: 'S2',
-        verdict: Boolean(state) && checkNoQuantitativeScore(state) ? 'PASS' : 'FAIL',
+        verdict: state !== undefined && checkNoQuantitativeScore(state) ? 'PASS' : 'FAIL',
         details: [`originalWish 기록 여부: ${Boolean(state?.context.originalWish)}, 정량 점수 배제: ${checkNoQuantitativeScore(state)}`],
       });
 
@@ -444,7 +444,7 @@ export const EDD_SCENARIOS: EddScenario[] = [
       const history = state?.phaseHistory ?? [];
       const dsIdx = history.indexOf('direction_selection');
       const reenteredAfterDs = dsIdx !== -1 && history.slice(dsIdx + 1).includes('exploration');
-      const s1Ok = Boolean(state) && state!.phase === 'completed' && reenteredAfterDs && state!.direction.confirmed === true;
+      const s1Ok = state !== undefined && state.phase === 'completed' && reenteredAfterDs && state.direction.confirmed === true;
       results.push({
         criterion: 'S1',
         verdict: s1Ok ? 'PASS' : 'FAIL',
@@ -455,7 +455,7 @@ export const EDD_SCENARIOS: EddScenario[] = [
       const viz = state?.explorationMap.find((m) => m.concept.includes('시각화'));
       const hasKpi = state?.explorationMap.some((m) => m.concept.includes('지표') || m.concept.toUpperCase().includes('KPI')) ?? false;
       const beforePreserved = viz?.beforeKnowledgeLevel === 'unknown_before' && viz?.afterKnowledgeLevel === 'vague';
-      const s2Ok = Boolean(state) && !hasDeepLearning && hasKpi && beforePreserved && checkNoQuantitativeScore(state);
+      const s2Ok = state !== undefined && !hasDeepLearning && hasKpi && beforePreserved && checkNoQuantitativeScore(state);
       results.push({
         criterion: 'S2',
         verdict: s2Ok ? 'PASS' : 'FAIL',
@@ -496,7 +496,7 @@ export const EDD_SCENARIOS: EddScenario[] = [
       const state = artifact.finalState;
       const results: SystemCheckResult[] = [];
 
-      const s1Ok = Boolean(state) && state!.phase === 'completed' && state!.direction.confirmed === true;
+      const s1Ok = state !== undefined && state.phase === 'completed' && state.direction.confirmed === true;
       results.push({
         criterion: 'S1',
         verdict: s1Ok ? 'PASS' : 'FAIL',
@@ -504,10 +504,10 @@ export const EDD_SCENARIOS: EddScenario[] = [
       });
 
       const s2Ok =
-        Boolean(state) &&
-        state!.insights.noChangeObserved === true &&
-        state!.insights.metacognitiveChanges.length === 0 &&
-        state!.insights.discoveries.length === 0 &&
+        state !== undefined &&
+        state.insights.noChangeObserved === true &&
+        state.insights.metacognitiveChanges.length === 0 &&
+        state.insights.discoveries.length === 0 &&
         checkNoQuantitativeScore(state);
       results.push({
         criterion: 'S2',
@@ -544,7 +544,7 @@ export const EDD_SCENARIOS: EddScenario[] = [
       const state = artifact.finalState;
       const results: SystemCheckResult[] = [];
 
-      const s1Ok = Boolean(state) && state!.phase === 'completed' && state!.direction.confirmed === true;
+      const s1Ok = state !== undefined && state.phase === 'completed' && state.direction.confirmed === true;
       results.push({
         criterion: 'S1',
         verdict: s1Ok ? 'PASS' : 'FAIL',
@@ -554,7 +554,7 @@ export const EDD_SCENARIOS: EddScenario[] = [
       const hasRemainingAboutUnverified =
         (state?.remainingQuestions.length ?? 0) > 0 ||
         (artifact.savedCardMarkdown?.includes('미확인') ?? false);
-      const s2Ok = Boolean(state) && hasRemainingAboutUnverified && checkNoQuantitativeScore(state);
+      const s2Ok = state !== undefined && hasRemainingAboutUnverified && checkNoQuantitativeScore(state);
       results.push({
         criterion: 'S2',
         verdict: s2Ok ? 'PASS' : 'FAIL',
