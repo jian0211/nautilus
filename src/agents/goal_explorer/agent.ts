@@ -1,7 +1,7 @@
 import { AgentTool, LlmAgent } from '@google/adk';
-import { buildSonarInstruction } from './prompts.js';
-import { sonarStateAndCardTools } from './tools.js';
-import { webResearcherAgent } from './web_researcher.js';
+import { buildSonarInstruction } from './instruction.js';
+import { sonarStateAndCardTools } from './tools/index.js';
+import { webResearcherAgent } from './web_researcher.subagent.js';
 
 const MODEL = process.env.GEMINI_MODEL ?? 'gemini-flash-latest';
 

@@ -287,3 +287,14 @@ export function removeExplorationMapItem(
     removed: nextMap.length !== current.explorationMap.length,
   };
 }
+
+export interface ReadableStateBag {
+  state: {
+    get<T = unknown>(key: string): T | undefined;
+  };
+}
+
+export function readSonarState(ctx?: ReadableStateBag): SonarSessionState {
+  const saved = ctx?.state.get<SonarSessionState>(SONAR_STATE_KEY);
+  return saved ?? createInitialSonarState();
+}

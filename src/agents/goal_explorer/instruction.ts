@@ -3,8 +3,8 @@ import {
   deduplicateGroundingSources,
   SONAR_GROUNDING_STATE_KEY,
   type ExtractedGrounding,
-} from '../../domain/grounding.js';
-import { readSonarState } from './tools.js';
+} from './domain/grounding.js';
+import { readSonarState } from './domain/state.js';
 
 /**
  * Sonar MVP 동적 시스템 지침 (InstructionProvider).

@@ -1,6 +1,6 @@
 # Goal Explorer (`goal_explorer`) — Design
 
-- **상태**: Living 논리 설계 문서 *(MVP 구현 완료; 구체적 코드·스키마 SSOT는 `src/agents/goal_explorer/`, `src/domain/state.ts`, `src/domain/exploration_card.ts`)*
+- **상태**: Living 논리 설계 문서 *(MVP 구현 완료; 구체적 코드·스키마 SSOT는 `src/agents/goal_explorer/`, `src/agents/goal_explorer/domain/state.ts`, `src/agents/goal_explorer/domain/exploration_card.ts`)*
 
 ## 1. 역할과 범위
 `goal_explorer`(초기 코드명: Sonar)는 성장 방향을 발견하고 선택하는 것까지 담당한다. 목표 문장 확정, 성공 조건 정의, 실행 계획 생성은 범위 밖이다. 지식 탐색(무엇을 알아야 하는가), 자기 탐색(자신의 사고와 행동), 문제 탐색(문제에 접근할 방법)은 서로 중첩 가능한 접근 방식이며 별도 에이전트로 분리하지 않는다.
@@ -48,7 +48,7 @@ flowchart TD
 
 지식 수준은 아는 것 / 어렴풋이 아는 것 / 탐색 전 몰랐던 것의 세 구역을 유지하며 미확인을 별도로 처리한다. 몰랐던 것은 탐색 이전의 상태를 뜻하며 현재 숙련도를 의미하지 않는다. 실천 경험은 경험 있음 / 시도했으나 어려움 / 경험 없음 / 미확인으로 별도 관리한다. 정량 점수는 도입하지 않는다.
 
-정보의 근거는 사용자 진술, AI 추론, 사용자 확인, 미확인으로 구분한다. 탐색 이전과 이후의 상태를 보존한다. 초기 자기 인식과 최종 선택은 동일한 측정치가 아님에 주의한다. 구체적인 TypeScript 타입과 상태 전이 구현은 `src/domain/state.ts`를 SSOT로 따른다.
+정보의 근거는 사용자 진술, AI 추론, 사용자 확인, 미확인으로 구분한다. 탐색 이전과 이후의 상태를 보존한다. 초기 자기 인식과 최종 선택은 동일한 측정치가 아님에 주의한다. 구체적인 TypeScript 타입과 상태 전이 구현은 `src/agents/goal_explorer/domain/state.ts`를 SSOT로 따른다.
 
 ## 6. Exploration Card
 단일 구조화 데이터를 사용자용 요약과 상세 기록으로 표현한다.
@@ -61,7 +61,7 @@ flowchart TD
 7. Remaining Questions — 미확인 및 후속 탐색 영역
 8. References — 외부 출처, 사용자 진술, 판단 근거
 
-사용자용 요약은 소망, 발견, 인식 변화, 선택 방향과 이유를 중심으로 표현한다. 상세 기록은 전체 지도와 근거를 보존한다. 사용자는 카드 내용을 확인하고 수정할 수 있어야 한다. 대화 기록은 카드와 분리하고 불필요한 민감 정보는 카드에 담지 않는다. 카드 렌더링과 로컬 Markdown 출력(`outputs/goal-explorations/*.md`) 구현은 `src/domain/exploration_card.ts`를 SSOT로 따른다.
+사용자용 요약은 소망, 발견, 인식 변화, 선택 방향과 이유를 중심으로 표현한다. 상세 기록은 전체 지도와 근거를 보존한다. 사용자는 카드 내용을 확인하고 수정할 수 있어야 한다. 대화 기록은 카드와 분리하고 불필요한 민감 정보는 카드에 담지 않는다. 카드 렌더링과 로컬 Markdown 출력(`outputs/goal-explorations/*.md`) 구현은 `src/agents/goal_explorer/domain/exploration_card.ts`를 SSOT로 따른다.
 
 ## 7. MVP 기술 범위
 TypeScript, Google ADK, Gemini, Google Search Grounding, ADK Web, Markdown, EDD 적용. 별도 React UI, 음성, 마인드맵 UI, 장기 기억 자동 학습, 역량 점수화, Helm 구현, 유형별 독립 에이전트는 제외한다.

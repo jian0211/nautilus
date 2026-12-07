@@ -1,28 +1,23 @@
-import { FunctionTool, type Context, type ReadonlyContext } from '@google/adk';
+import { FunctionTool, type Context } from '@google/adk';
 import { z } from 'zod';
 import {
   buildExplorationCardFromState,
   renderExplorationCardMarkdown,
   renderExplorationCardSummary,
-  saveExplorationCardMarkdown,
-} from '../../domain/exploration_card.js';
+} from '../domain/exploration_card.js';
 import {
   SONAR_GROUNDING_STATE_KEY,
   type ExtractedGrounding,
-} from '../../domain/grounding.js';
+} from '../domain/grounding.js';
 import {
-  createInitialSonarState,
+  readSonarState,
   removeExplorationMapItem,
   SONAR_STATE_KEY,
   transitionSonarPhase,
   upsertExplorationMapItem,
   type SonarSessionState,
-} from '../../domain/state.js';
-
-export function readSonarState(ctx?: ReadonlyContext): SonarSessionState {
-  const saved = ctx?.state.get<SonarSessionState>(SONAR_STATE_KEY);
-  return saved ?? createInitialSonarState();
-}
+} from '../domain/state.js';
+import { saveExplorationCardMarkdown } from './card_storage.js';
 
 function writeSonarState(ctx: Context | undefined, next: SonarSessionState): void {
   if (!ctx) {

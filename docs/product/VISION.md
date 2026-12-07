@@ -26,7 +26,7 @@ flowchart LR
 
 ## 2. `goal_explorer` → `Helm` 인계 계약 (Handoff Contract)
 
-- **입력 데이터 경로**: `outputs/goal-explorations/*.md` (공개 샘플: [`examples/goal-exploration-sample.md`](../../examples/goal-exploration-sample.md), 스키마: `src/domain/exploration_card.ts`)
+- **입력 데이터 경로**: `outputs/goal-explorations/*.md` (공개 샘플: [`examples/goal-exploration-sample.md`](../../examples/goal-exploration-sample.md), 스키마: `src/agents/goal_explorer/domain/exploration_card.ts`)
 - **Helm이 직접 활용하는 핵심 입력 섹션**:
   1. **`6. Selected Direction`**: 사용자가 확정 선택한 주제와 선택 이유
   2. **`2. Context`**: 동기, 현재 상황, 관련 경험, 시간/환경 제약 조건

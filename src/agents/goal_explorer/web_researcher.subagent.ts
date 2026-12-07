@@ -3,7 +3,7 @@ import {
   extractGroundingSources,
   SONAR_GROUNDING_STATE_KEY,
   type ExtractedGrounding,
-} from '../../domain/grounding.js';
+} from './domain/grounding.js';
 
 const MODEL = process.env.GEMINI_MODEL ?? 'gemini-flash-latest';
 
