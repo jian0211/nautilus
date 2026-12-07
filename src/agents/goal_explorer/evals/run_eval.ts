@@ -1,19 +1,13 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { InMemoryRunner, type Event } from '@google/adk';
-import { rootAgent as sonarAgent } from '../agent.js';
-import {
-  deduplicateGroundingSources,
-  SONAR_GROUNDING_STATE_KEY,
-  type ExtractedGrounding,
-} from '../domain/grounding.js';
-import { SONAR_STATE_KEY, type SonarSessionState } from '../domain/state.js';
+import { deduplicateGroundingSources } from '../domain/grounding.js';
 import {
   evaluateBehaviorTranscript,
   type BehaviorEvalReport,
   type TranscriptTurn,
 } from './judge.js';
+import { runGoalExplorerSession } from './runner.js';
 import {
   EDD_SCENARIOS,
   type EddScenario,
@@ -44,60 +38,13 @@ async function runSingleScenario(
 ): Promise<ScenarioEvaluationResult> {
   const startedAt = Date.now();
   const appName = `sonar_edd_${scenario.id.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
-  const userId = 'edd_evaluator';
-  const runner = new InMemoryRunner({ agent: sonarAgent, appName });
-  const session = await runner.sessionService.createSession({ appName, userId });
-
-  const transcript: TranscriptTurn[] = [];
-  const toolCallsByTurn: Array<{ turn: number; tools: string[] }> = [];
-  const assistantReplies: string[] = [];
-  let finalState: SonarSessionState | undefined;
-  let groundings: ExtractedGrounding[] = [];
-
-  for (const [idx, userMsg] of scenario.turns.entries()) {
-    const turn = idx + 1;
-    transcript.push({ turn, role: 'user', text: userMsg });
-
-    const events: Event[] = [];
-    for await (const event of runner.runAsync({
-      userId,
-      sessionId: session.id,
-      newMessage: { role: 'user', parts: [{ text: userMsg }] },
-    })) {
-      if (event.errorCode || event.errorMessage) {
-        throw new Error(
-          `[${scenario.id}] Turn ${turn} ADK Error ${event.errorCode}: ${event.errorMessage}`,
-        );
-      }
-      events.push(event);
-    }
-
-    const reply = events
-      .filter((e) => e.author !== 'user')
-      .flatMap((e) => e.content?.parts ?? [])
-      .map((p) => p.text)
-      .filter((t): t is string => Boolean(t))
-      .join('\n')
-      .trim();
-
-    const tools = events
-      .flatMap((e) => e.content?.parts ?? [])
-      .filter((p) => p.functionCall)
-      .map((p) => p.functionCall?.name ?? 'unknown');
-
-    toolCallsByTurn.push({ turn, tools });
-    transcript.push({ turn, role: 'assistant', text: reply });
-    assistantReplies.push(reply);
-
-    const updated = await runner.sessionService.getSession({
+  const { transcript, toolCallsByTurn, assistantReplies, finalState, groundings } =
+    await runGoalExplorerSession({
       appName,
-      userId,
-      sessionId: session.id,
+      userId: 'edd_evaluator',
+      turns: scenario.turns,
+      label: scenario.id,
     });
-    finalState = updated?.state[SONAR_STATE_KEY] as SonarSessionState | undefined;
-    groundings =
-      (updated?.state[SONAR_GROUNDING_STATE_KEY] as ExtractedGrounding[] | undefined) ?? [];
-  }
 
   let savedCardMarkdown: string | undefined;
   if (finalState?.savedCardPath) {
