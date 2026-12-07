@@ -53,13 +53,13 @@ export interface TranscriptTurn {
 
 export function createBehaviorJudgeAgent(model = DEFAULT_JUDGE_MODEL): LlmAgent {
   return new LlmAgent({
-    name: 'sonar_behavior_judge',
+    name: 'goal_explorer_behavior_judge',
     model,
     description:
       'Evaluates goal_explorer conversation transcripts against docs/product/goal-explorer/EVALUATION.md (B1~B4).',
     outputSchema: BehaviorEvalReportSchema,
     instruction: [
-      '당신은 Nautilus / Sonar 프로젝트의 에이전트 행동 평가자(AI Judge)입니다.',
+      '당신은 Nautilus Goal Explorer의 에이전트 행동 평가자(AI Judge)입니다.',
       '사용자 가치(V1~V4)는 대신 판정하지 않으며, 오직 대화 기록에 근거해 에이전트 행동(B1~B4)만 평가합니다.',
       '종합 점수나 백분율을 매기지 말고, 각 기준을 PASS / FAIL / 미확인 중 하나로 판정하세요.',
       '',
@@ -87,9 +87,12 @@ export async function evaluateBehaviorTranscript(
   executionContext?: string,
 ): Promise<BehaviorEvalReport> {
   const judgeAgent = createBehaviorJudgeAgent(model);
-  const appName = `sonar_judge_${scenarioId}`;
+  const appName = `goal_explorer_judge_${scenarioId}`;
   const runner = new InMemoryRunner({ agent: judgeAgent, appName });
-  const session = await runner.sessionService.createSession({ appName, userId: 'sonar_evaluator' });
+  const session = await runner.sessionService.createSession({
+    appName,
+    userId: 'goal_explorer_evaluator',
+  });
 
   const prompt = [
     `시나리오 ID: ${scenarioId}`,
@@ -102,7 +105,7 @@ export async function evaluateBehaviorTranscript(
 
   const events: Event[] = [];
   for await (const event of runner.runAsync({
-    userId: 'sonar_evaluator',
+    userId: 'goal_explorer_evaluator',
     sessionId: session.id,
     newMessage: { role: 'user', parts: [{ text: prompt }] },
   })) {

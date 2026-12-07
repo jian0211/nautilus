@@ -6,24 +6,27 @@ import {
   renderExplorationCardSummary,
 } from '../domain/exploration_card.js';
 import {
-  SONAR_GROUNDING_STATE_KEY,
+  GOAL_EXPLORER_GROUNDING_STATE_KEY,
   type ExtractedGrounding,
 } from '../domain/grounding.js';
 import {
-  readSonarState,
+  GOAL_EXPLORER_STATE_KEY,
+  readGoalExplorerState,
   removeExplorationMapItem,
-  SONAR_STATE_KEY,
-  transitionSonarPhase,
+  transitionGoalExplorerPhase,
   upsertExplorationMapItem,
-  type SonarSessionState,
+  type GoalExplorerSessionState,
 } from '../domain/state.js';
 import { saveExplorationCardMarkdown } from './card_storage.js';
 
-function writeSonarState(ctx: Context | undefined, next: SonarSessionState): void {
+function writeGoalExplorerState(
+  ctx: Context | undefined,
+  next: GoalExplorerSessionState,
+): void {
   if (!ctx) {
-    throw new Error('ToolContext is required to update Sonar session state.');
+    throw new Error('ToolContext is required to update Goal Explorer session state.');
   }
-  ctx.state.set(SONAR_STATE_KEY, next);
+  ctx.state.set(GOAL_EXPLORER_STATE_KEY, next);
 }
 
 function defaultCardId(originalWish: string): string {
@@ -33,7 +36,7 @@ function defaultCardId(originalWish: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 32);
-  return ascii ? `${date}-${ascii}` : `${date}-sonar-exploration`;
+  return ascii ? `${date}-${ascii}` : `${date}-goal-exploration`;
 }
 
 export const updateContextTool = new FunctionTool({
@@ -48,8 +51,8 @@ export const updateContextTool = new FunctionTool({
     constraints: z.string().optional().describe('시간·환경 등 관련 제약 조건'),
   }),
   execute: (input, toolContext) => {
-    const current = readSonarState(toolContext);
-    const next: SonarSessionState = {
+    const current = readGoalExplorerState(toolContext);
+    const next: GoalExplorerSessionState = {
       ...current,
       context: {
         originalWish: input.originalWish ?? current.context.originalWish,
@@ -59,7 +62,7 @@ export const updateContextTool = new FunctionTool({
         constraints: input.constraints ?? current.context.constraints,
       },
     };
-    writeSonarState(toolContext, next);
+    writeGoalExplorerState(toolContext, next);
     return { status: 'updated', phase: next.phase, context: next.context };
   },
 });
@@ -92,9 +95,9 @@ export const upsertExplorationConceptTool = new FunctionTool({
     relations: z.array(z.string()).optional().describe('연관 개념 목록'),
   }),
   execute: (input, toolContext) => {
-    const current = readSonarState(toolContext);
+    const current = readGoalExplorerState(toolContext);
     const next = upsertExplorationMapItem(current, input);
-    writeSonarState(toolContext, next);
+    writeGoalExplorerState(toolContext, next);
     return {
       status: 'upserted',
       mapSize: next.explorationMap.length,
@@ -112,9 +115,9 @@ export const removeExplorationConceptTool = new FunctionTool({
     concept: z.string().describe('제거할 개념 이름'),
   }),
   execute: (input, toolContext) => {
-    const current = readSonarState(toolContext);
+    const current = readGoalExplorerState(toolContext);
     const { state, removed } = removeExplorationMapItem(current, input.concept);
-    writeSonarState(toolContext, state);
+    writeGoalExplorerState(toolContext, state);
     return { status: removed ? 'removed' : 'not_found', mapSize: state.explorationMap.length };
   },
 });
@@ -137,7 +140,7 @@ export const recordInsightTool = new FunctionTool({
       .describe('사용자가 새로운 발견이나 인식 변화가 없다고 밝힌 경우 true'),
   }),
   execute: (input, toolContext) => {
-    const current = readSonarState(toolContext);
+    const current = readGoalExplorerState(toolContext);
     const discoveries = input.discoverySummary
       ? [
           ...current.insights.discoveries,
@@ -158,7 +161,7 @@ export const recordInsightTool = new FunctionTool({
           ]
         : current.insights.metacognitiveChanges;
 
-    const next: SonarSessionState = {
+    const next: GoalExplorerSessionState = {
       ...current,
       insights: {
         discoveries,
@@ -166,7 +169,7 @@ export const recordInsightTool = new FunctionTool({
         noChangeObserved: input.noChangeObserved ?? current.insights.noChangeObserved,
       },
     };
-    writeSonarState(toolContext, next);
+    writeGoalExplorerState(toolContext, next);
     return { status: 'recorded', insights: next.insights };
   },
 });
@@ -178,11 +181,11 @@ export const addRemainingQuestionTool = new FunctionTool({
     question: z.string().min(1).describe('미확인 항목 또는 후속 탐색 질문'),
   }),
   execute: (input, toolContext) => {
-    const current = readSonarState(toolContext);
+    const current = readGoalExplorerState(toolContext);
     const trimmed = input.question.trim();
     const nextQuestions = Array.from(new Set([...current.remainingQuestions, trimmed]));
-    const next: SonarSessionState = { ...current, remainingQuestions: nextQuestions };
-    writeSonarState(toolContext, next);
+    const next: GoalExplorerSessionState = { ...current, remainingQuestions: nextQuestions };
+    writeGoalExplorerState(toolContext, next);
     return { status: 'added', remainingQuestions: nextQuestions };
   },
 });
@@ -200,8 +203,8 @@ export const updateDirectionTool = new FunctionTool({
       .describe('사용자가 명시적으로 방향 선택을 확정했는지 여부 (미확인 시 반드시 false)'),
   }),
   execute: (input, toolContext) => {
-    const current = readSonarState(toolContext);
-    const next: SonarSessionState = {
+    const current = readGoalExplorerState(toolContext);
+    const next: GoalExplorerSessionState = {
       ...current,
       direction: {
         areasOfInterest: input.areasOfInterest ?? current.direction.areasOfInterest,
@@ -210,7 +213,7 @@ export const updateDirectionTool = new FunctionTool({
         confirmed: input.confirmed,
       },
     };
-    writeSonarState(toolContext, next);
+    writeGoalExplorerState(toolContext, next);
     return { status: 'updated', direction: next.direction };
   },
 });
@@ -218,7 +221,7 @@ export const updateDirectionTool = new FunctionTool({
 export const transitionPhaseTool = new FunctionTool({
   name: 'transition_phase',
   description:
-    'Sonar 워크플로 단계를 전환합니다. 허용된 전환만 통과하며, card_ready는 direction.confirmed=true일 때만 허용됩니다. 사용자가 중단을 원하면 targetPhase="aborted"를 호출하세요.',
+    'Goal Explorer 워크플로 단계를 전환합니다. 허용된 전환만 통과하며, card_ready는 direction.confirmed=true일 때만 허용됩니다. 사용자가 중단을 원하면 targetPhase="aborted"를 호출하세요.',
   parameters: z.object({
     targetPhase: z
       .enum(['exploration', 'direction_selection', 'card_ready', 'aborted'])
@@ -226,12 +229,12 @@ export const transitionPhaseTool = new FunctionTool({
     reason: z.string().optional().describe('전환 또는 중단 사유'),
   }),
   execute: (input, toolContext) => {
-    const current = readSonarState(toolContext);
-    const result = transitionSonarPhase(current, input.targetPhase, input.reason);
+    const current = readGoalExplorerState(toolContext);
+    const result = transitionGoalExplorerPhase(current, input.targetPhase, input.reason);
     if (!result.ok) {
       return { status: 'rejected', error: result.error, currentPhase: current.phase };
     }
-    writeSonarState(toolContext, result.state);
+    writeGoalExplorerState(toolContext, result.state);
     return {
       status: 'transitioned',
       phase: result.state.phase,
@@ -251,9 +254,9 @@ export const previewExplorationCardTool = new FunctionTool({
       .describe('카드 식별자 슬러그 (예: 2026-11-25-ai-agent-eval, 생략 시 자동 생성)'),
   }),
   execute: (input, toolContext) => {
-    const current = readSonarState(toolContext);
+    const current = readGoalExplorerState(toolContext);
     const groundings =
-      toolContext?.state.get<ExtractedGrounding[]>(SONAR_GROUNDING_STATE_KEY) ?? [];
+      toolContext?.state.get<ExtractedGrounding[]>(GOAL_EXPLORER_GROUNDING_STATE_KEY) ?? [];
     try {
       const card = buildExplorationCardFromState(current, groundings, {
         cardId: input.cardId ?? defaultCardId(current.context.originalWish),
@@ -285,7 +288,7 @@ export const saveExplorationCardTool = new FunctionTool({
       .describe('저장할 파일 영문 슬러그 (예: 2026-11-25-ai-agent-eval, 생략 시 자동 생성)'),
   }),
   execute: async (input, toolContext) => {
-    const current = readSonarState(toolContext);
+    const current = readGoalExplorerState(toolContext);
     if (current.phase !== 'card_ready') {
       return {
         status: 'rejected',
@@ -294,16 +297,20 @@ export const saveExplorationCardTool = new FunctionTool({
     }
 
     const groundings =
-      toolContext?.state.get<ExtractedGrounding[]>(SONAR_GROUNDING_STATE_KEY) ?? [];
+      toolContext?.state.get<ExtractedGrounding[]>(GOAL_EXPLORER_GROUNDING_STATE_KEY) ?? [];
     try {
       const card = buildExplorationCardFromState(current, groundings, {
         cardId: input.cardId ?? defaultCardId(current.context.originalWish),
         allowDraft: false,
       });
       const saved = await saveExplorationCardMarkdown(card);
-      const transitioned = transitionSonarPhase(current, 'completed', 'Exploration Card saved');
+      const transitioned = transitionGoalExplorerPhase(
+        current,
+        'completed',
+        'Exploration Card saved',
+      );
       if (transitioned.ok) {
-        writeSonarState(toolContext, {
+        writeGoalExplorerState(toolContext, {
           ...transitioned.state,
           savedCardPath: saved.filePath,
         });
@@ -324,7 +331,7 @@ export const saveExplorationCardTool = new FunctionTool({
   },
 });
 
-export const sonarStateAndCardTools = [
+export const goalExplorerTools = [
   updateContextTool,
   upsertExplorationConceptTool,
   removeExplorationConceptTool,

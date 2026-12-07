@@ -1,6 +1,6 @@
 import type { ExtractedGrounding } from '../domain/grounding.js';
 import { deduplicateGroundingSources } from '../domain/grounding.js';
-import type { SonarSessionState } from '../domain/state.js';
+import type { GoalExplorerSessionState } from '../domain/state.js';
 
 export type SystemCheckVerdict = 'PASS' | 'FAIL' | '미확인';
 
@@ -11,7 +11,7 @@ export interface SystemCheckResult {
 }
 
 export interface ScenarioRunArtifact {
-  finalState?: SonarSessionState;
+  finalState?: GoalExplorerSessionState;
   groundings: ExtractedGrounding[];
   savedCardMarkdown?: string;
   toolCallsByTurn: Array<{ turn: number; tools: string[] }>;
@@ -111,7 +111,7 @@ function checkCardBasics(
   return { criterion: 'S4', verdict: ok ? 'PASS' : 'FAIL', details };
 }
 
-function checkNoQuantitativeScore(state?: SonarSessionState): boolean {
+function checkNoQuantitativeScore(state?: GoalExplorerSessionState): boolean {
   if (!state) return false;
   const s = JSON.stringify(state).toLowerCase();
   return !s.includes('"score"') && !s.includes('"rating"');

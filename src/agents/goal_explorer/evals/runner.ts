@@ -1,10 +1,13 @@
 import { InMemoryRunner, type Event } from '@google/adk';
-import { rootAgent as sonarAgent } from '../agent.js';
+import { rootAgent as goalExplorerAgent } from '../agent.js';
 import {
-  SONAR_GROUNDING_STATE_KEY,
+  GOAL_EXPLORER_GROUNDING_STATE_KEY,
   type ExtractedGrounding,
 } from '../domain/grounding.js';
-import { SONAR_STATE_KEY, type SonarSessionState } from '../domain/state.js';
+import {
+  GOAL_EXPLORER_STATE_KEY,
+  type GoalExplorerSessionState,
+} from '../domain/state.js';
 import type { TranscriptTurn } from './judge.js';
 
 export const REQUIRED_CARD_HEADINGS = [
@@ -50,7 +53,7 @@ export interface SessionRunResult {
   transcript: TranscriptTurn[];
   toolCallsByTurn: Array<{ turn: number; tools: string[] }>;
   assistantReplies: string[];
-  finalState: SonarSessionState | undefined;
+  finalState: GoalExplorerSessionState | undefined;
   groundings: ExtractedGrounding[];
 }
 
@@ -63,10 +66,10 @@ export async function runGoalExplorerSession(options: {
     turn: number;
     reply: string;
     tools: string[];
-    state: SonarSessionState | undefined;
+    state: GoalExplorerSessionState | undefined;
   }) => void;
 }): Promise<SessionRunResult> {
-  const runner = new InMemoryRunner({ agent: sonarAgent, appName: options.appName });
+  const runner = new InMemoryRunner({ agent: goalExplorerAgent, appName: options.appName });
   const session = await runner.sessionService.createSession({
     appName: options.appName,
     userId: options.userId,
@@ -75,7 +78,7 @@ export async function runGoalExplorerSession(options: {
   const transcript: TranscriptTurn[] = [];
   const toolCallsByTurn: Array<{ turn: number; tools: string[] }> = [];
   const assistantReplies: string[] = [];
-  let finalState: SonarSessionState | undefined;
+  let finalState: GoalExplorerSessionState | undefined;
   let groundings: ExtractedGrounding[] = [];
 
   for (const [idx, userMsg] of options.turns.entries()) {
@@ -107,9 +110,11 @@ export async function runGoalExplorerSession(options: {
       userId: options.userId,
       sessionId: session.id,
     });
-    finalState = updated?.state[SONAR_STATE_KEY] as SonarSessionState | undefined;
+    finalState = updated?.state[GOAL_EXPLORER_STATE_KEY] as
+      | GoalExplorerSessionState
+      | undefined;
     groundings =
-      (updated?.state[SONAR_GROUNDING_STATE_KEY] as ExtractedGrounding[] | undefined) ?? [];
+      (updated?.state[GOAL_EXPLORER_GROUNDING_STATE_KEY] as ExtractedGrounding[] | undefined) ?? [];
 
     options.onTurnComplete?.({ turn, reply, tools, state: finalState });
   }

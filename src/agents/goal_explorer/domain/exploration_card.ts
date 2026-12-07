@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { SonarSessionState } from './state.js';
+import type { GoalExplorerSessionState } from './state.js';
 import {
   deduplicateGroundingSources,
   type ExtractedGrounding,
@@ -129,12 +129,12 @@ export interface BuildCardOptions {
 }
 
 /**
- * 검증된 SonarSessionState + Grounding 기록에서 단일 ExplorationCard 데이터를 생성한다.
+ * 검증된 GoalExplorerSessionState + Grounding 기록에서 단일 ExplorationCard 데이터를 생성한다.
  * - S1 가드: aborted 상태이거나 allowDraft=false 상태에서 direction.confirmed !== true이면 거부한다.
  * - S3 추적성: 외부 출처는 LLM 자유 텍스트가 아니라 groundingMetadata 추출 결과에서 직접 연결한다.
  */
 export function buildExplorationCardFromState(
-  state: SonarSessionState,
+  state: GoalExplorerSessionState,
   groundingRecords: ExtractedGrounding[],
   options: BuildCardOptions,
 ): ExplorationCard {
