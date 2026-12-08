@@ -1,10 +1,10 @@
 import { FunctionTool, type Context } from '@google/adk';
 import { z } from 'zod';
 import {
-  buildExplorationCardFromState,
-  renderExplorationCardMarkdown,
-  renderExplorationCardSummary,
-} from '../domain/exploration_card.js';
+  buildExplorationReportFromState,
+  renderExplorationReportMarkdown,
+  renderExplorationReportSummary,
+} from '../domain/exploration_report.js';
 import {
   GOAL_EXPLORER_GROUNDING_STATE_KEY,
   type ExtractedGrounding,
@@ -17,7 +17,7 @@ import {
   upsertExplorationMapItem,
   type GoalExplorerSessionState,
 } from '../domain/state.js';
-import { saveExplorationCardMarkdown } from './card_storage.js';
+import { saveExplorationReportMarkdown } from './report_storage.js';
 
 function writeGoalExplorerState(
   ctx: Context | undefined,
@@ -29,7 +29,7 @@ function writeGoalExplorerState(
   ctx.state.set(GOAL_EXPLORER_STATE_KEY, next);
 }
 
-function defaultCardId(originalWish: string): string {
+function defaultReportId(originalWish: string): string {
   const date = new Date().toISOString().slice(0, 10);
   const ascii = originalWish
     .toLowerCase()
@@ -221,10 +221,10 @@ export const updateDirectionTool = new FunctionTool({
 export const transitionPhaseTool = new FunctionTool({
   name: 'transition_phase',
   description:
-    'Goal Explorer 워크플로 단계를 전환합니다. 허용된 전환만 통과하며, card_ready는 direction.confirmed=true일 때만 허용됩니다. 사용자가 중단을 원하면 targetPhase="aborted"를 호출하세요.',
+    'Goal Explorer 워크플로 단계를 전환합니다. 허용된 전환만 통과하며, report_ready는 direction.confirmed=true일 때만 허용됩니다. 사용자가 중단을 원하면 targetPhase="aborted"를 호출하세요.',
   parameters: z.object({
     targetPhase: z
-      .enum(['exploration', 'direction_selection', 'card_ready', 'aborted'])
+      .enum(['exploration', 'direction_selection', 'report_ready', 'aborted'])
       .describe('이동할 목표 워크플로 단계'),
     reason: z.string().optional().describe('전환 또는 중단 사유'),
   }),
@@ -243,30 +243,30 @@ export const transitionPhaseTool = new FunctionTool({
   },
 });
 
-export const previewExplorationCardTool = new FunctionTool({
-  name: 'preview_exploration_card',
+export const previewExplorationReportTool = new FunctionTool({
+  name: 'preview_exploration_report',
   description:
-    '현재 세션 상태와 검증된 외부 출처로부터 Exploration Card 초안/미리보기를 생성합니다. 저장 전 사용자가 내용을 확인하고 수정할 수 있도록 정확한 Summary와 8개 필수 섹션 Markdown을 반환합니다.',
+    '현재 세션 상태와 검증된 외부 출처로부터 Exploration Report 초안/미리보기를 생성합니다. 저장 전 사용자가 내용을 확인하고 수정할 수 있도록 정확한 Summary와 8개 필수 섹션 Markdown을 반환합니다.',
   parameters: z.object({
-    cardId: z
+    reportId: z
       .string()
       .optional()
-      .describe('카드 식별자 슬러그 (예: 2026-11-25-ai-agent-eval, 생략 시 자동 생성)'),
+      .describe('리포트 식별자 슬러그 (예: 2026-11-25-ai-agent-eval, 생략 시 자동 생성)'),
   }),
   execute: (input, toolContext) => {
     const current = readGoalExplorerState(toolContext);
     const groundings =
       toolContext?.state.get<ExtractedGrounding[]>(GOAL_EXPLORER_GROUNDING_STATE_KEY) ?? [];
     try {
-      const card = buildExplorationCardFromState(current, groundings, {
-        cardId: input.cardId ?? defaultCardId(current.context.originalWish),
+      const report = buildExplorationReportFromState(current, groundings, {
+        reportId: input.reportId ?? defaultReportId(current.context.originalWish),
         allowDraft: true,
       });
       return {
         status: 'preview_ready',
-        cardStatus: card.status,
-        summaryMarkdown: renderExplorationCardSummary(card),
-        fullMarkdown: renderExplorationCardMarkdown(card),
+        reportStatus: report.status,
+        summaryMarkdown: renderExplorationReportSummary(report),
+        fullMarkdown: renderExplorationReportMarkdown(report),
       };
     } catch (err) {
       return {
@@ -277,50 +277,50 @@ export const previewExplorationCardTool = new FunctionTool({
   },
 });
 
-export const saveExplorationCardTool = new FunctionTool({
-  name: 'save_exploration_card',
+export const saveExplorationReportTool = new FunctionTool({
+  name: 'save_exploration_report',
   description:
-    '사용자가 방향 선택 및 카드 내용을 명시적으로 확인한 뒤(phase=card_ready, direction.confirmed=true), Exploration Card를 outputs/goal-explorations/ 폴더에 Markdown 파일로 저장합니다. 반환된 summaryMarkdown을 변형 없이 사용자에게 제시하세요.',
+    '사용자가 방향 선택 및 리포트 내용을 명시적으로 확인한 뒤(phase=report_ready, direction.confirmed=true), Exploration Report를 outputs/goal-explorations/ 폴더에 Markdown 파일로 저장합니다. 반환된 summaryMarkdown을 변형 없이 사용자에게 제시하세요.',
   parameters: z.object({
-    cardId: z
+    reportId: z
       .string()
       .optional()
       .describe('저장할 파일 영문 슬러그 (예: 2026-11-25-ai-agent-eval, 생략 시 자동 생성)'),
   }),
   execute: async (input, toolContext) => {
     const current = readGoalExplorerState(toolContext);
-    if (current.phase !== 'card_ready') {
+    if (current.phase !== 'report_ready') {
       return {
         status: 'rejected',
-        error: `save_exploration_card requires phase='card_ready' (current phase: '${current.phase}'). Confirm direction and transition to card_ready first.`,
+        error: `save_exploration_report requires phase='report_ready' (current phase: '${current.phase}'). Confirm direction and transition to report_ready first.`,
       };
     }
 
     const groundings =
       toolContext?.state.get<ExtractedGrounding[]>(GOAL_EXPLORER_GROUNDING_STATE_KEY) ?? [];
     try {
-      const card = buildExplorationCardFromState(current, groundings, {
-        cardId: input.cardId ?? defaultCardId(current.context.originalWish),
+      const report = buildExplorationReportFromState(current, groundings, {
+        reportId: input.reportId ?? defaultReportId(current.context.originalWish),
         allowDraft: false,
       });
-      const saved = await saveExplorationCardMarkdown(card);
+      const saved = await saveExplorationReportMarkdown(report);
       const transitioned = transitionGoalExplorerPhase(
         current,
         'completed',
-        'Exploration Card saved',
+        'Exploration Report saved',
       );
       if (transitioned.ok) {
         writeGoalExplorerState(toolContext, {
           ...transitioned.state,
-          savedCardPath: saved.filePath,
+          savedReportPath: saved.filePath,
         });
       }
       return {
         status: 'saved',
         filePath: saved.filePath,
-        cardId: card.cardId,
+        reportId: report.reportId,
         summaryMarkdown: saved.summaryMarkdown,
-        externalSourceCount: card.references.externalSources.length,
+        externalSourceCount: report.references.externalSources.length,
       };
     } catch (err) {
       return {
@@ -339,6 +339,6 @@ export const goalExplorerTools = [
   addRemainingQuestionTool,
   updateDirectionTool,
   transitionPhaseTool,
-  previewExplorationCardTool,
-  saveExplorationCardTool,
+  previewExplorationReportTool,
+  saveExplorationReportTool,
 ];

@@ -91,7 +91,7 @@ export function extractGroundingSources(
 
 /**
  * 여러 턴/검색 호출에서 누적된 Grounding 출처를 URI 기준으로 중복 제거해
- * Exploration Card의 References 섹션에 연결할 수 있는 목록으로 정리한다.
+ * Exploration Report의 References 섹션에 연결할 수 있는 목록으로 정리한다.
  * (Gemini API Grounding 약관상 redirect URI 원형을 변형하지 않고 그대로 보존한다.)
  */
 export function deduplicateGroundingSources(

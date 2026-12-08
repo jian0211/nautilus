@@ -10,7 +10,7 @@ import {
 } from '../domain/state.js';
 import type { TranscriptTurn } from './judge.js';
 
-export const REQUIRED_CARD_HEADINGS = [
+export const REQUIRED_REPORT_HEADINGS = [
   '## Summary (사용자용 요약)',
   '## 1. Original Wish',
   '## 2. Context',

@@ -1,25 +1,25 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import {
-  renderExplorationCardMarkdown,
-  renderExplorationCardSummary,
-  sanitizeCardSlug,
-  type ExplorationCard,
-} from '../domain/exploration_card.js';
+  renderExplorationReportMarkdown,
+  renderExplorationReportSummary,
+  sanitizeReportSlug,
+  type ExplorationReport,
+} from '../domain/exploration_report.js';
 
 /**
- * Exploration Card Markdown을 대화 원문 로그와 분리된 지정 폴더(기본 outputs/goal-explorations/)에 저장한다.
+ * Exploration Report Markdown을 대화 원문 로그와 분리된 지정 폴더(기본 outputs/goal-explorations/)에 저장한다.
  */
-export async function saveExplorationCardMarkdown(
-  card: ExplorationCard,
+export async function saveExplorationReportMarkdown(
+  report: ExplorationReport,
   outputDir = process.env.GOAL_EXPLORATIONS_DIR
     ? path.resolve(process.env.GOAL_EXPLORATIONS_DIR)
     : path.resolve(process.cwd(), 'outputs', 'goal-explorations'),
 ): Promise<{ filePath: string; markdown: string; summaryMarkdown: string }> {
-  const markdown = renderExplorationCardMarkdown(card);
-  const summaryMarkdown = renderExplorationCardSummary(card);
+  const markdown = renderExplorationReportMarkdown(report);
+  const summaryMarkdown = renderExplorationReportSummary(report);
   await fs.mkdir(outputDir, { recursive: true });
-  const fileName = `${sanitizeCardSlug(card.cardId)}.md`;
+  const fileName = `${sanitizeReportSlug(report.reportId)}.md`;
   const filePath = path.resolve(outputDir, fileName);
 
   const relative = path.relative(outputDir, filePath);

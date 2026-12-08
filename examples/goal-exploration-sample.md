@@ -1,4 +1,4 @@
-# Exploration Card — 2026-11-25-learning-retrieval-practice
+# Exploration Report — 2026-11-25-learning-retrieval-practice
 
 - 스키마 버전: v0.2
 - 생성일: 2026-11-25

@@ -2,7 +2,7 @@ export type GoalExplorerPhase =
   | 'context_understanding'
   | 'exploration'
   | 'direction_selection'
-  | 'card_ready'
+  | 'report_ready'
   | 'completed'
   | 'aborted';
 
@@ -82,7 +82,7 @@ export interface GoalExplorerSessionState {
   insights: GoalExplorerInsightsState;
   direction: GoalExplorerDirectionState;
   remainingQuestions: string[];
-  savedCardPath?: string;
+  savedReportPath?: string;
   abortReason?: string;
 }
 
@@ -91,8 +91,8 @@ export const GOAL_EXPLORER_STATE_KEY = 'goal_explorer_state';
 export const ALLOWED_PHASE_TRANSITIONS: Record<GoalExplorerPhase, readonly GoalExplorerPhase[]> = {
   context_understanding: ['exploration', 'aborted'],
   exploration: ['exploration', 'direction_selection', 'aborted'],
-  direction_selection: ['exploration', 'card_ready', 'aborted'],
-  card_ready: ['exploration', 'completed', 'aborted'],
+  direction_selection: ['exploration', 'report_ready', 'aborted'],
+  report_ready: ['exploration', 'completed', 'aborted'],
   completed: ['exploration'],
   aborted: [],
 };
@@ -132,9 +132,9 @@ export interface TransitionResult {
 /**
  * S1 코드 기반 워크플로 전환 가드:
  * - 허용된 전환만 통과
- * - card_ready / completed 전환은 반드시 direction.confirmed === true 및 selectedTopics 1개 이상 필요
+ * - report_ready / completed 전환은 반드시 direction.confirmed === true 및 selectedTopics 1개 이상 필요
  * - aborted 전환 시 confirmed=false로 초기화하고 강제 선택 없이 안전 종료
- * - direction_selection / card_ready / completed에서 exploration으로 재진입 시 confirmed=false 초기화 (EC-002)
+ * - direction_selection / report_ready / completed에서 exploration으로 재진입 시 confirmed=false 초기화 (EC-002)
  */
 export function transitionGoalExplorerPhase(
   current: GoalExplorerSessionState,
@@ -150,13 +150,13 @@ export function transitionGoalExplorerPhase(
     };
   }
 
-  if (target === 'card_ready' || target === 'completed') {
+  if (target === 'report_ready' || target === 'completed') {
     if (!current.direction.confirmed || current.direction.selectedTopics.length === 0) {
       return {
         ok: false,
         state: current,
         error:
-          'Cannot enter card_ready/completed without explicit user confirmation (direction.confirmed=true) and at least one selected topic.',
+          'Cannot enter report_ready/completed without explicit user confirmation (direction.confirmed=true) and at least one selected topic.',
       };
     }
   }
@@ -180,7 +180,7 @@ export function transitionGoalExplorerPhase(
   const resetConfirmation =
     target === 'exploration' &&
     (current.phase === 'direction_selection' ||
-      current.phase === 'card_ready' ||
+      current.phase === 'report_ready' ||
       current.phase === 'completed');
 
   return {

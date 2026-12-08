@@ -3,13 +3,13 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildExplorationCardFromState } from '../../domain/exploration_card.js';
+import { buildExplorationReportFromState } from '../../domain/exploration_report.js';
 import type { GoalExplorerSessionState } from '../../domain/state.js';
-import { saveExplorationCardMarkdown } from '../card_storage.js';
+import { saveExplorationReportMarkdown } from '../report_storage.js';
 
 const CONFIRMED_STATE: GoalExplorerSessionState = {
-  phase: 'card_ready',
-  phaseHistory: ['context_understanding', 'exploration', 'direction_selection', 'card_ready'],
+  phase: 'report_ready',
+  phaseHistory: ['context_understanding', 'exploration', 'direction_selection', 'report_ready'],
   context: {
     originalWish: 'AI 에이전트를 개발할 역량을 키우고 싶다',
     motivation: '업무 자동화',
@@ -40,16 +40,16 @@ const CONFIRMED_STATE: GoalExplorerSessionState = {
   remainingQuestions: [],
 };
 
-describe('S4: Exploration Card Markdown 분리 저장 검증 (tools/card_storage)', () => {
+describe('S4: Exploration Report Markdown 분리 저장 검증 (tools/report_storage)', () => {
   it('대화 원문 로그와 분리된 Markdown 파일(.md)로 지정 디렉터리에 저장된다', async () => {
     const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'nautilus-s4-test-'));
     try {
-      const card = buildExplorationCardFromState(CONFIRMED_STATE, [], {
-        cardId: '2026-11-25-save-test',
+      const report = buildExplorationReportFromState(CONFIRMED_STATE, [], {
+        reportId: '2026-11-25-save-test',
         createdAt: '2026-11-25',
       });
-      const { filePath, markdown, summaryMarkdown } = await saveExplorationCardMarkdown(
-        card,
+      const { filePath, markdown, summaryMarkdown } = await saveExplorationReportMarkdown(
+        report,
         tmpDir,
       );
       assert.ok(filePath.endsWith('2026-11-25-save-test.md'));

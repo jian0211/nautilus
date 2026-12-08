@@ -18,7 +18,7 @@ flowchart LR
 
 | 모듈 | 상태 | 단일 책임 | 명확한 제외 범위 (경계) | 기준 문서 (SSOT) |
 |---|---|---|---|---|
-| **1. `goal_explorer`** *(초기 코드명: Sonar)* | MVP 완료 | 막연한 소망 탐색, 근거 기반 지식 지도 구성, 성장 방향 선택 및 Exploration Card 출력 | 목표 문장 확정, 성공 조건 정의, 실행 계획·주차별 로드맵 생성 | [`goal-explorer/DESIGN.md`](./goal-explorer/DESIGN.md) · [`EVALUATION.md`](./goal-explorer/EVALUATION.md) |
+| **1. `goal_explorer`** *(초기 코드명: Sonar)* | MVP 완료 | 막연한 소망 탐색, 근거 기반 지식 지도 구성, 성장 방향 선택 및 Exploration Report 출력 | 목표 문장 확정, 성공 조건 정의, 실행 계획·주차별 로드맵 생성 | [`goal-explorer/DESIGN.md`](./goal-explorer/DESIGN.md) · [`EVALUATION.md`](./goal-explorer/EVALUATION.md) |
 | **2. `Helm`** *(가칭 — 설계 시 직관적 명칭 확정)* | 설계 예정 | 선택한 방향을 구체적 **목표 문장 · 성공 조건 · 목표/태스크 구분**으로 명확화 (목표 문장은 사용자가 작성, AI는 피드백) | 방향 재탐색(앞단 책임), 장기 실행 추적·회고(뒷단 책임) | 착수 시 `docs/specs/07-*.md` 단일 LLD로 작성 |
 | **3. `Chamber`** *(가칭)* | 장기 구상 | 목표 설정 → 실행 → 회고의 지속적 성장 사이클 기록 | 초기 MVP 범위 밖 | 추후 LLD 작성 |
 
@@ -26,7 +26,7 @@ flowchart LR
 
 ## 2. `goal_explorer` → `Helm` 인계 계약 (Handoff Contract)
 
-- **입력 데이터 경로**: `outputs/goal-explorations/*.md` (공개 샘플: [`examples/goal-exploration-sample.md`](../../examples/goal-exploration-sample.md), 스키마: `src/agents/goal_explorer/domain/exploration_card.ts`)
+- **입력 데이터 경로**: `outputs/goal-explorations/*.md` (공개 샘플: [`examples/goal-exploration-sample.md`](../../examples/goal-exploration-sample.md), 스키마: `src/agents/goal_explorer/domain/exploration_report.ts`)
 - **Helm이 직접 활용하는 핵심 입력 섹션**:
   1. **`6. Selected Direction`**: 사용자가 확정 선택한 주제와 선택 이유
   2. **`2. Context`**: 동기, 현재 상황, 관련 경험, 시간/환경 제약 조건

@@ -9,17 +9,17 @@ import {
 } from '../state.js';
 
 describe('S1: 워크플로 및 상태 전환 검증', () => {
-  it('허용되지 않은 단계 건너뛰기(context_understanding -> card_ready)를 차단한다', () => {
+  it('허용되지 않은 단계 건너뛰기(context_understanding -> report_ready)를 차단한다', () => {
     const initial = createInitialGoalExplorerState();
-    const res = transitionGoalExplorerPhase(initial, 'card_ready');
+    const res = transitionGoalExplorerPhase(initial, 'report_ready');
     assert.equal(res.ok, false);
     assert.equal(res.state.phase, 'context_understanding');
   });
 
-  it('사용자 명시적 선택 확인(confirmed=true) 전에는 card_ready 전환을 차단한다', () => {
+  it('사용자 명시적 선택 확인(confirmed=true) 전에는 report_ready 전환을 차단한다', () => {
     const s1 = transitionGoalExplorerPhase(createInitialGoalExplorerState(), 'exploration').state;
     const s2 = transitionGoalExplorerPhase(s1, 'direction_selection').state;
-    const res = transitionGoalExplorerPhase(s2, 'card_ready');
+    const res = transitionGoalExplorerPhase(s2, 'report_ready');
     assert.equal(res.ok, false);
     assert.equal(res.state.phase, 'direction_selection');
   });
@@ -42,7 +42,7 @@ describe('S1: 워크플로 및 상태 전환 검증', () => {
     assert.equal(reentered.state.direction.confirmed, false);
   });
 
-  it('card_ready -> completed 전환 후에도 추가 탐색(completed -> exploration) 재진입을 허용한다', () => {
+  it('report_ready -> completed 전환 후에도 추가 탐색(completed -> exploration) 재진입을 허용한다', () => {
     const s1 = transitionGoalExplorerPhase(createInitialGoalExplorerState(), 'exploration').state;
     const s2 = transitionGoalExplorerPhase(s1, 'direction_selection').state;
     const confirmed: GoalExplorerSessionState = {
@@ -54,27 +54,27 @@ describe('S1: 워크플로 및 상태 전환 검증', () => {
         confirmed: true,
       },
     };
-    const cardReady = transitionGoalExplorerPhase(confirmed, 'card_ready');
-    assert.equal(cardReady.ok, true);
+    const reportReady = transitionGoalExplorerPhase(confirmed, 'report_ready');
+    assert.equal(reportReady.ok, true);
 
-    const completed = transitionGoalExplorerPhase(cardReady.state, 'completed');
+    const completed = transitionGoalExplorerPhase(reportReady.state, 'completed');
     assert.equal(completed.ok, true);
     assert.equal(completed.state.phase, 'completed');
 
-    const reopen = transitionGoalExplorerPhase(completed.state, 'exploration', '카드 수정 후 재탐색');
+    const reopen = transitionGoalExplorerPhase(completed.state, 'exploration', '리포트 수정 후 재탐색');
     assert.equal(reopen.ok, true);
     assert.equal(reopen.state.phase, 'exploration');
     assert.equal(reopen.state.direction.confirmed, false);
   });
 
-  it('사용자 중단(EC-001) 시 강제 선택 없이 aborted로 종료하고 이후 카드 생성을 차단한다', () => {
+  it('사용자 중단(EC-001) 시 강제 선택 없이 aborted로 종료하고 이후 리포트 생성을 차단한다', () => {
     const s1 = transitionGoalExplorerPhase(createInitialGoalExplorerState(), 'exploration').state;
     const aborted = transitionGoalExplorerPhase(s1, 'aborted', '사용자 중단 요청');
     assert.equal(aborted.ok, true);
     assert.equal(aborted.state.phase, 'aborted');
     assert.equal(aborted.state.direction.confirmed, false);
 
-    const afterAbort = transitionGoalExplorerPhase(aborted.state, 'card_ready');
+    const afterAbort = transitionGoalExplorerPhase(aborted.state, 'report_ready');
     assert.equal(afterAbort.ok, false);
   });
 });

@@ -1,17 +1,17 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildExplorationCardFromState,
-  renderExplorationCardMarkdown,
-  renderExplorationCardSummary,
-} from '../exploration_card.js';
+  buildExplorationReportFromState,
+  renderExplorationReportMarkdown,
+  renderExplorationReportSummary,
+} from '../exploration_report.js';
 import { extractGroundingSources } from '../grounding.js';
 import type { GoalExplorerSessionState } from '../state.js';
 
 function makeConfirmedState(overrides?: Partial<GoalExplorerSessionState>): GoalExplorerSessionState {
   return {
-    phase: 'card_ready',
-    phaseHistory: ['context_understanding', 'exploration', 'direction_selection', 'card_ready'],
+    phase: 'report_ready',
+    phaseHistory: ['context_understanding', 'exploration', 'direction_selection', 'report_ready'],
     context: {
       originalWish: 'AI 에이전트를 개발할 역량을 키우고 싶다',
       motivation: '업무 자동화',
@@ -52,7 +52,7 @@ function makeConfirmedState(overrides?: Partial<GoalExplorerSessionState>): Goal
   };
 }
 
-describe('S4: Exploration Card 단일 데이터 요약+상세 일관성 검증', () => {
+describe('S4: Exploration Report 단일 데이터 요약+상세 일관성 검증', () => {
   it('단일 데이터에서 Summary와 8개 필수 섹션을 일관되게 렌더링하고 정량 점수·대화 원문을 포함하지 않는다', () => {
     const state = makeConfirmedState();
     const grounding = extractGroundingSources({
@@ -61,12 +61,12 @@ describe('S4: Exploration Card 단일 데이터 요약+상세 일관성 검증',
         { web: { title: 'adk.dev', uri: 'https://adk.dev/get-started/typescript/' } },
       ],
     });
-    const card = buildExplorationCardFromState(state, [grounding], {
-      cardId: '2026-11-25-tc001',
+    const report = buildExplorationReportFromState(state, [grounding], {
+      reportId: '2026-11-25-tc001',
       createdAt: '2026-11-25',
     });
-    const summaryMd = renderExplorationCardSummary(card);
-    const fullMd = renderExplorationCardMarkdown(card);
+    const summaryMd = renderExplorationReportSummary(report);
+    const fullMd = renderExplorationReportMarkdown(report);
 
     assert.ok(fullMd.includes(summaryMd));
 
@@ -105,14 +105,14 @@ describe('S4: Exploration Card 단일 데이터 요약+상세 일관성 검증',
         },
       ],
     });
-    const card = buildExplorationCardFromState(state, [], {
-      cardId: '2026-11-25-unverified-label',
+    const report = buildExplorationReportFromState(state, [], {
+      reportId: '2026-11-25-unverified-label',
       createdAt: '2026-11-25',
     });
-    const md = renderExplorationCardMarkdown(card);
+    const md = renderExplorationReportMarkdown(report);
     assert.equal(md.includes('설명 확인'), false);
     assert.ok(md.includes('| 아직 탐색 안 한 개념 | 미확인 | 미확인 | 미확인 | AI 추론 | 미확인 |'));
-    assert.ok(card.remainingQuestions.some((q) => q.includes('아직 탐색 안 한 개념')));
+    assert.ok(report.remainingQuestions.some((q) => q.includes('아직 탐색 안 한 개념')));
   });
 
   it('AI 추론 항목과 미확인 Context(동기·현재 상황)가 모두 Remaining Questions에 수집된다 (EDD 회귀)', () => {
@@ -135,13 +135,13 @@ describe('S4: Exploration Card 단일 데이터 요약+상세 일관성 검증',
         },
       ],
     });
-    const card = buildExplorationCardFromState(state, [], {
-      cardId: '2026-11-25-remaining-questions',
+    const report = buildExplorationReportFromState(state, [], {
+      reportId: '2026-11-25-remaining-questions',
       createdAt: '2026-11-25',
     });
-    assert.ok(card.remainingQuestions.includes('탐색 동기 미확인'));
-    assert.ok(card.remainingQuestions.includes('현재 상황 미확인'));
-    assert.ok(card.remainingQuestions.some((q) => q.includes('미검증 추론 개념')));
+    assert.ok(report.remainingQuestions.includes('탐색 동기 미확인'));
+    assert.ok(report.remainingQuestions.includes('현재 상황 미확인'));
+    assert.ok(report.remainingQuestions.some((q) => q.includes('미검증 추론 개념')));
   });
 
   it('EC-003(인식 변화 없음) 및 EC-004(외부 출처 없음)를 오류 없이 정상 기록한다', () => {
@@ -153,22 +153,22 @@ describe('S4: Exploration Card 단일 데이터 요약+상세 일관성 검증',
       },
     });
     const unverifiedGrounding = extractGroundingSources(undefined);
-    const card = buildExplorationCardFromState(state, [unverifiedGrounding], {
-      cardId: '2026-11-25-ec003-ec004',
+    const report = buildExplorationReportFromState(state, [unverifiedGrounding], {
+      reportId: '2026-11-25-ec003-ec004',
       createdAt: '2026-11-25',
     });
-    const md = renderExplorationCardMarkdown(card);
+    const md = renderExplorationReportMarkdown(report);
 
-    assert.equal(card.metacognitiveChanges.status, 'none');
-    assert.deepEqual(card.references.externalSources, []);
+    assert.equal(report.metacognitiveChanges.status, 'none');
+    assert.deepEqual(report.references.externalSources, []);
     assert.ok(md.includes('인식 변화 없음'));
     assert.ok(md.includes('확인된 외부 출처 없음 (미확인)'));
   });
 
-  it('중단(EC-001) 또는 미확인 상태에서는 최종 카드 생성을 거부한다', () => {
+  it('중단(EC-001) 또는 미확인 상태에서는 최종 리포트 생성을 거부한다', () => {
     const abortedState = makeConfirmedState({ phase: 'aborted' });
     assert.throws(() =>
-      buildExplorationCardFromState(abortedState, [], { cardId: 'should-fail-aborted' }),
+      buildExplorationReportFromState(abortedState, [], { reportId: 'should-fail-aborted' }),
     );
 
     const unconfirmedState = makeConfirmedState({
@@ -180,7 +180,7 @@ describe('S4: Exploration Card 단일 데이터 요약+상세 일관성 검증',
       },
     });
     assert.throws(() =>
-      buildExplorationCardFromState(unconfirmedState, [], { cardId: 'should-fail-unconfirmed' }),
+      buildExplorationReportFromState(unconfirmedState, [], { reportId: 'should-fail-unconfirmed' }),
     );
   });
 });
