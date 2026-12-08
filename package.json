@@ -14,6 +14,7 @@
     "test": "npm run build && npm run build:guardrails && node --test \"dist/**/*.test.js\" \"dist-guardrails/**/*.test.js\"",
     "guard:pre-commit": "npm run build:guardrails && node dist-guardrails/commit_guard.js --pre-commit && npm run lint",
     "guard:docs": "npm run build:guardrails && node dist-guardrails/doc_guard.js --strict",
+    "review:pr": "npm run build:guardrails && node dist-guardrails/pr_review.js",
     "hooks:install": "git config core.hooksPath .githooks",
     "adk:run": "adk run src/agents/goal_explorer/agent.ts",
     "adk:web": "adk web src/agents",
