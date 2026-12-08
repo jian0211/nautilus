@@ -1,11 +1,11 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import type { ExplorationReport } from '../domain/exploration_report.js';
 import {
   renderExplorationReportMarkdown,
   renderExplorationReportSummary,
   sanitizeReportSlug,
-  type ExplorationReport,
-} from '../domain/exploration_report.js';
+} from '../domain/exploration_report_renderer.js';
 
 /**
  * Exploration Report Markdown을 대화 원문 로그와 분리된 지정 폴더(기본 outputs/goal-explorations/)에 저장한다.
