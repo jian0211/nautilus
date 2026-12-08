@@ -11,6 +11,8 @@
 - `docs/specs/` — 모듈별 상세설계(LLD, 4대 필수 표준, 승인 스냅샷)
 - `docs/adr/` — 아키텍처 결정 기록(MADR 4.0)
 - `docs/product/` — 프로덕트(Nautilus) 비전·모듈 설계·평가 문서
+- `REVIEW.md` — PR 리뷰 전용 불변식(`R-XX`)·검사 명령·최근 위험 경로 (SSOT)
+- `.github/pr-review-lite/` — 결정론적 위험 점수·5축 신호등·Auto Merge 리뷰 스크립트 (`review.py`)
 - `guardrails/` — 저장소 자동 가드레일 (`commit_guard.ts`, `doc_guard.ts` + `tests/`)
 - `src/` — 순수 제품 코드 (`agents/<모듈명>/`: `domain/`, `tools/`, `evals/`)
 - `examples/` — 공개용 에이전트 실행 결과 샘플

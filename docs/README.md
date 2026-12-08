@@ -56,6 +56,7 @@
   * [`0003-cross-ai-pr-review-and-shadow-mode.md`](./adr/0003-cross-ai-pr-review-and-shadow-mode.md) — PR 리뷰 워크플로 분리·봇 마커·Shadow Mode 결정
   * [`0004-learning-feedback-and-doc-gardening.md`](./adr/0004-learning-feedback-and-doc-gardening.md) — 0원 결정론적 학습·정원사 코어 및 주간 Issue 다이제스트 결정
   * [`0005-lightweight-root-guardrails-and-biome.md`](./adr/0005-lightweight-root-guardrails-and-biome.md) — Biome 위임 및 루트 `guardrails/` 2종 체제 슬림화 결정
+  * [`0006-youtube-review-architecture-pr-review-lite.md`](./adr/0006-youtube-review-architecture-pr-review-lite.md) — `pr-review-lite` 기반 리뷰 아키텍처 도입 및 `REVIEW.md` 환류 체계 전환
 
 ### B. 프로덕트 (Nautilus)
 
