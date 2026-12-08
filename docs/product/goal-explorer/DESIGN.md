@@ -61,7 +61,7 @@ flowchart TD
 7. Remaining Questions — 미확인 및 후속 탐색 영역
 8. References — 외부 출처, 사용자 진술, 판단 근거
 
-사용자용 요약은 소망, 발견, 인식 변화, 선택 방향과 이유를 중심으로 표현한다. 상세 기록은 전체 지도와 근거를 보존한다. 사용자는 리포트 내용을 확인하고 수정할 수 있어야 한다. 대화 기록은 리포트와 분리하고 불필요한 민감 정보는 리포트에 담지 않는다. 리포트 렌더링과 로컬 Markdown 출력(`outputs/goal-explorations/*.md`) 구현은 `src/agents/goal_explorer/domain/exploration_report.ts`를 SSOT로 따른다.
+사용자용 요약은 소망, 발견, 인식 변화, 선택 방향과 이유를 중심으로 표현한다. 상세 기록은 전체 지도와 근거를 보존한다. 사용자는 리포트 내용을 확인하고 수정할 수 있어야 한다. 대화 기록은 리포트와 분리하고 불필요한 민감 정보는 리포트에 담지 않는다. 리포트 스키마·빌드는 `src/agents/goal_explorer/domain/exploration_report.ts`, 렌더링은 `src/agents/goal_explorer/domain/exploration_report_renderer.ts`, 로컬 Markdown 출력(`outputs/goal-explorations/*.md`)은 `src/agents/goal_explorer/tools/report_storage.ts`를 SSOT로 따른다.
 
 ## 7. MVP 기술 범위
 TypeScript, Google ADK, Gemini, Google Search Grounding, ADK Web, Markdown, EDD 적용. 별도 React UI, 음성, 마인드맵 UI, 장기 기억 자동 학습, 역량 점수화, Helm 구현, 유형별 독립 에이전트는 제외한다.

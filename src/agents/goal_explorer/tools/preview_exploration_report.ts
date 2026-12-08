@@ -1,10 +1,10 @@
 import { FunctionTool } from '@google/adk';
 import { z } from 'zod';
+import { buildExplorationReportFromState } from '../domain/exploration_report.js';
 import {
-  buildExplorationReportFromState,
   renderExplorationReportMarkdown,
   renderExplorationReportSummary,
-} from '../domain/exploration_report.js';
+} from '../domain/exploration_report_renderer.js';
 import {
   GOAL_EXPLORER_GROUNDING_STATE_KEY,
   type ExtractedGrounding,

@@ -1,6 +1,7 @@
 import type { ExtractedGrounding } from '../domain/grounding.js';
 import { deduplicateGroundingSources } from '../domain/grounding.js';
 import type { GoalExplorerSessionState } from '../domain/state.js';
+import { REQUIRED_REPORT_HEADINGS } from './runner.js';
 
 export type SystemCheckVerdict = 'PASS' | 'FAIL' | '미확인';
 
@@ -27,18 +28,6 @@ export interface EddScenario {
   turns: string[];
   evaluateSystem: (artifact: ScenarioRunArtifact) => SystemCheckResult[];
 }
-
-const REQUIRED_REPORT_HEADINGS = [
-  '## Summary (사용자용 요약)',
-  '## 1. Original Wish',
-  '## 2. Context',
-  '## 3. Exploration Map',
-  '## 4. Discoveries',
-  '## 5. Metacognitive Changes',
-  '## 6. Selected Direction',
-  '## 7. Remaining Questions',
-  '## 8. References',
-];
 
 function checkReportBasics(
   artifact: ScenarioRunArtifact,
