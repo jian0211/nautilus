@@ -11,7 +11,7 @@ const MODEL = process.env.GEMINI_MODEL ?? 'gemini-flash-latest';
  * 아키텍처 (TS-1~TS-6 검증 확정안):
  * - 단일 Stateful 오케스트레이터 LlmAgent
  * - 동적 InstructionProvider (현재 단계 + 4가지 세션 상태 주입)
- * - 코드 가드 기반 상태 머신 & Exploration Card FunctionTools (S1, S2, S4)
+ * - 코드 가드 기반 상태 머신 & Exploration Report FunctionTools (S1, S2, S4)
  * - GOOGLE_SEARCH 전용 서브 에이전트를 AgentTool로 연결 + afterModelCallback 자동 출처 전파 (S3)
  */
 export const rootAgent = new LlmAgent({

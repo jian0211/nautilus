@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   extractAssistantReply,
   extractToolCalls,
-  REQUIRED_CARD_HEADINGS,
+  REQUIRED_REPORT_HEADINGS,
 } from '../runner.js';
 
 describe('evals/runner 헬퍼 검증', () => {
@@ -32,9 +32,9 @@ describe('evals/runner 헬퍼 검증', () => {
     assert.deepEqual(tools, ['web_researcher', 'upsert_exploration_map']);
   });
 
-  it('Exploration Card 필수 헤딩 9개(Summary + 1~8)를 정의한다', () => {
-    assert.equal(REQUIRED_CARD_HEADINGS.length, 9);
-    assert.equal(REQUIRED_CARD_HEADINGS[0], '## Summary (사용자용 요약)');
-    assert.equal(REQUIRED_CARD_HEADINGS[8], '## 8. References');
+  it('Exploration Report 필수 헤딩 9개(Summary + 1~8)를 정의한다', () => {
+    assert.equal(REQUIRED_REPORT_HEADINGS.length, 9);
+    assert.equal(REQUIRED_REPORT_HEADINGS[0], '## Summary (사용자용 요약)');
+    assert.equal(REQUIRED_REPORT_HEADINGS[8], '## 8. References');
   });
 });

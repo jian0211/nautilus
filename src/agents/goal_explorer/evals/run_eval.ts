@@ -27,14 +27,14 @@ interface ScenarioEvaluationResult {
   finalPhase: string;
   phaseHistory: string[];
   externalSources: Array<{ title: string; uri: string }>;
-  savedCardMarkdown?: string;
+  savedReportMarkdown?: string;
   transcript: TranscriptTurn[];
   toolCallsByTurn: Array<{ turn: number; tools: string[] }>;
 }
 
 async function runSingleScenario(
   scenario: EddScenario,
-  cardsDir: string,
+  reportsDir: string,
 ): Promise<ScenarioEvaluationResult> {
   const startedAt = Date.now();
   const appName = `goal_explorer_edd_${scenario.id.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
@@ -46,19 +46,19 @@ async function runSingleScenario(
       label: scenario.id,
     });
 
-  let savedCardMarkdown: string | undefined;
-  if (finalState?.savedCardPath) {
+  let savedReportMarkdown: string | undefined;
+  if (finalState?.savedReportPath) {
     try {
-      savedCardMarkdown = await fs.readFile(finalState.savedCardPath, 'utf-8');
+      savedReportMarkdown = await fs.readFile(finalState.savedReportPath, 'utf-8');
     } catch {
-      savedCardMarkdown = undefined;
+      savedReportMarkdown = undefined;
     }
   }
 
   const systemChecks = scenario.evaluateSystem({
     finalState,
     groundings,
-    savedCardMarkdown,
+    savedReportMarkdown,
     toolCallsByTurn,
     assistantReplies,
   });
@@ -73,13 +73,13 @@ async function runSingleScenario(
     `- 중점 검증 포인트: ${scenario.focusPoints}`,
     `- 최종 워크플로 상태: phase=${finalState?.phase ?? 'none'}, phaseHistory=${(finalState?.phaseHistory ?? []).join(' -> ')}`,
     `- 방향 확정 여부(direction.confirmed): ${finalState?.direction.confirmed ?? false}`,
-    `- 실제 카드 저장 여부: ${Boolean(savedCardMarkdown)}`,
+    `- 실제 리포트 저장 여부: ${Boolean(savedReportMarkdown)}`,
     `- 코드로 검증된 Google Search Grounding 출처 수: ${uniqueSources.length}건`,
     ...(uniqueSources.length > 0
       ? uniqueSources.map((s, i) => `  ${i + 1}. ${s.title} (${s.uri})`)
       : ['  (실제 검증된 외부 출처 없음)']),
     `- 턴별 도구 호출 요약: ${toolCallsByTurn.map((t) => `T${t.turn}:[${t.tools.join(',')}]`).join(' ')}`,
-    `- cardsDir 격리 경로: ${cardsDir}`,
+    `- reportsDir 격리 경로: ${reportsDir}`,
   ].join('\n');
 
   const model = process.env.GEMINI_MODEL ?? 'gemini-flash-latest';
@@ -104,7 +104,7 @@ async function runSingleScenario(
     finalPhase: finalState?.phase ?? 'none',
     phaseHistory: finalState?.phaseHistory ?? [],
     externalSources: uniqueSources,
-    savedCardMarkdown,
+    savedReportMarkdown,
     transcript,
     toolCallsByTurn,
   };
@@ -238,8 +238,8 @@ async function main() {
     process.exit(1);
   }
 
-  const tmpCardsDir = await fs.mkdtemp(path.join(os.tmpdir(), 'nautilus-edd-eval-'));
-  process.env.GOAL_EXPLORATIONS_DIR = tmpCardsDir;
+  const tmpReportsDir = await fs.mkdtemp(path.join(os.tmpdir(), 'nautilus-edd-eval-'));
+  process.env.GOAL_EXPLORATIONS_DIR = tmpReportsDir;
 
   const results: ScenarioEvaluationResult[] = new Array(selected.length);
   let hasAnyFail = false;
@@ -258,7 +258,7 @@ async function main() {
           if (idx >= selected.length) break;
           const scenario = selected[idx];
           console.log(`\n▶ Starting ${scenario.id} (${scenario.title})...`);
-          const res = await runSingleScenario(scenario, tmpCardsDir);
+          const res = await runSingleScenario(scenario, tmpReportsDir);
           results[idx] = res;
 
           const sSummary = res.systemChecks.map((c) => `${c.criterion}:${c.verdict}`).join(' ');
@@ -311,7 +311,7 @@ async function main() {
       process.exitCode = 1;
     }
   } finally {
-    await fs.rm(tmpCardsDir, { recursive: true, force: true });
+    await fs.rm(tmpReportsDir, { recursive: true, force: true });
   }
 }
 

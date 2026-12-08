@@ -27,14 +27,14 @@ export const EvidenceTypeSchema = z.enum([
 ]);
 
 /**
- * Exploration Card v0.2 단일 구조화 스키마 (docs/product/goal-explorer/DESIGN.md 6절, EVALUATION.md S4).
+ * Exploration Report v0.2 단일 구조화 스키마 (docs/product/goal-explorer/DESIGN.md 6절, EVALUATION.md S4).
  * - 단일 데이터에서 사용자용 요약(Summary)과 8개 필수 상세 섹션을 모두 생성해 일관성을 보장한다.
  * - S2 원칙에 따라 역량 점수·종합 점수 등 정량 점수 필드를 포함하지 않는다.
  * - 대화 원문 로그는 이 스키마에 포함하지 않는다.
  */
-export const ExplorationCardSchema = z.object({
+export const ExplorationReportSchema = z.object({
   schemaVersion: z.literal('0.2'),
-  cardId: z.string().min(1),
+  reportId: z.string().min(1),
   createdAt: z.string().min(1),
   status: z.enum(['confirmed', 'draft']),
   originalWish: z.string().min(1),
@@ -93,7 +93,7 @@ export const ExplorationCardSchema = z.object({
   }),
 });
 
-export type ExplorationCard = z.infer<typeof ExplorationCardSchema>;
+export type ExplorationReport = z.infer<typeof ExplorationReportSchema>;
 
 const KNOWLEDGE_LABEL: Record<z.infer<typeof KnowledgeLevelSchema>, string> = {
   known: '아는 것',
@@ -120,8 +120,8 @@ function displayField(value: string): string {
   return value === 'unverified' || value.trim() === '' ? '미확인' : value.trim();
 }
 
-export interface BuildCardOptions {
-  cardId: string;
+export interface BuildReportOptions {
+  reportId: string;
   createdAt?: string;
   allowDraft?: boolean;
   extraRemainingQuestions?: string[];
@@ -129,28 +129,28 @@ export interface BuildCardOptions {
 }
 
 /**
- * 검증된 GoalExplorerSessionState + Grounding 기록에서 단일 ExplorationCard 데이터를 생성한다.
+ * 검증된 GoalExplorerSessionState + Grounding 기록에서 단일 ExplorationReport 데이터를 생성한다.
  * - S1 가드: aborted 상태이거나 allowDraft=false 상태에서 direction.confirmed !== true이면 거부한다.
  * - S3 추적성: 외부 출처는 LLM 자유 텍스트가 아니라 groundingMetadata 추출 결과에서 직접 연결한다.
  */
-export function buildExplorationCardFromState(
+export function buildExplorationReportFromState(
   state: GoalExplorerSessionState,
   groundingRecords: ExtractedGrounding[],
-  options: BuildCardOptions,
-): ExplorationCard {
+  options: BuildReportOptions,
+): ExplorationReport {
   if (state.phase === 'aborted') {
-    throw new Error('Cannot generate Exploration Card for an aborted session (S1 / EC-001).');
+    throw new Error('Cannot generate Exploration Report for an aborted session (S1 / EC-001).');
   }
   if (!options.allowDraft && !state.direction.confirmed) {
     throw new Error(
-      'Cannot generate final Exploration Card without explicit user confirmation (direction.confirmed=true).',
+      'Cannot generate final Exploration Report without explicit user confirmation (direction.confirmed=true).',
     );
   }
   if (state.direction.selectedTopics.length === 0) {
-    throw new Error('At least one selected topic is required to generate an Exploration Card.');
+    throw new Error('At least one selected topic is required to generate an Exploration Report.');
   }
   if (!state.context.originalWish.trim()) {
-    throw new Error('originalWish must be recorded in Context before generating an Exploration Card.');
+    throw new Error('originalWish must be recorded in Context before generating an Exploration Report.');
   }
 
   const externalSources = deduplicateGroundingSources(groundingRecords).map((src) => ({
@@ -217,9 +217,9 @@ export function buildExplorationCardFromState(
     judgmentBases.push('이번 세션에서 검증된 외부 검색 출처는 없음 (미확인/내부 대화 기반).');
   }
 
-  const cardCandidate: ExplorationCard = {
+  const reportCandidate: ExplorationReport = {
     schemaVersion: '0.2',
-    cardId: options.cardId,
+    reportId: options.reportId,
     createdAt: options.createdAt ?? new Date().toISOString().slice(0, 10),
     status: state.direction.confirmed ? 'confirmed' : 'draft',
     originalWish: state.context.originalWish.trim(),
@@ -252,83 +252,83 @@ export function buildExplorationCardFromState(
     },
   };
 
-  return ExplorationCardSchema.parse(cardCandidate);
+  return ExplorationReportSchema.parse(reportCandidate);
 }
 
 /**
- * 단일 ExplorationCard에서 사용자용 요약(Summary) 블록만 렌더링한다.
+ * 단일 ExplorationReport에서 사용자용 요약(Summary) 블록만 렌더링한다.
  * (TS-6 교훈 반영: 채팅 출력과 저장 파일의 100% 일관성을 위해 도구 반환값에 원문 포함)
  */
-export function renderExplorationCardSummary(cardInput: ExplorationCard): string {
-  const card = ExplorationCardSchema.parse(cardInput);
+export function renderExplorationReportSummary(reportInput: ExplorationReport): string {
+  const report = ExplorationReportSchema.parse(reportInput);
 
   const summaryDiscoveries =
-    card.discoveries.length > 0
-      ? card.discoveries.map((d) => d.summary).join(' / ')
-      : card.metacognitiveChanges.status === 'none'
+    report.discoveries.length > 0
+      ? report.discoveries.map((d) => d.summary).join(' / ')
+      : report.metacognitiveChanges.status === 'none'
         ? '새로운 발견 없음 (정상 결과)'
         : '없음 (또는 미확인)';
 
   const summaryMetacognition =
-    card.metacognitiveChanges.status === 'observed'
-      ? card.metacognitiveChanges.items
+    report.metacognitiveChanges.status === 'observed'
+      ? report.metacognitiveChanges.items
           .map((m) => `${m.topic}: ${m.beforePerception} → ${m.afterPerception}`)
           .join(' / ')
-      : card.metacognitiveChanges.status === 'none'
+      : report.metacognitiveChanges.status === 'none'
         ? '인식 변화 없음 (정상 결과)'
         : '미확인';
 
   return [
     '## Summary (사용자용 요약)',
     '',
-    `- **최초 소망**: ${card.originalWish}`,
+    `- **최초 소망**: ${report.originalWish}`,
     `- **핵심 발견**: ${summaryDiscoveries}`,
     `- **자기 인식 변화**: ${summaryMetacognition}`,
-    `- **선택 방향**: ${card.selectedDirection.selectedTopics.join(', ')}`,
-    `- **선택 이유**: ${card.selectedDirection.rationale}`,
+    `- **선택 방향**: ${report.selectedDirection.selectedTopics.join(', ')}`,
+    `- **선택 이유**: ${report.selectedDirection.rationale}`,
   ].join('\n');
 }
 
 /**
- * 단일 ExplorationCard 구조화 데이터를 사용자용 요약(Summary) + 8개 필수 상세 섹션 Markdown으로 렌더링한다.
+ * 단일 ExplorationReport 구조화 데이터를 사용자용 요약(Summary) + 8개 필수 상세 섹션 Markdown으로 렌더링한다.
  */
-export function renderExplorationCardMarkdown(cardInput: ExplorationCard): string {
-  const card = ExplorationCardSchema.parse(cardInput);
+export function renderExplorationReportMarkdown(reportInput: ExplorationReport): string {
+  const report = ExplorationReportSchema.parse(reportInput);
 
   const lines: string[] = [
-    `# Exploration Card — ${card.cardId}`,
+    `# Exploration Report — ${report.reportId}`,
     '',
-    `- 스키마 버전: v${card.schemaVersion}`,
-    `- 생성일: ${card.createdAt}`,
-    `- 상태: ${card.status === 'confirmed' ? '사용자 선택 확인 완료' : '초안 (수정 가능)'}`,
+    `- 스키마 버전: v${report.schemaVersion}`,
+    `- 생성일: ${report.createdAt}`,
+    `- 상태: ${report.status === 'confirmed' ? '사용자 선택 확인 완료' : '초안 (수정 가능)'}`,
     '',
-    renderExplorationCardSummary(card),
+    renderExplorationReportSummary(report),
     '',
     '---',
     '',
     '## 1. Original Wish',
     '',
-    card.originalWish,
+    report.originalWish,
     '',
     '## 2. Context',
     '',
-    `- **동기**: ${displayField(card.context.motivation)}`,
-    `- **현재 상황**: ${displayField(card.context.currentSituation)}`,
-    `- **관련 경험**: ${displayField(card.context.experience)}`,
-    `- **제약 조건**: ${displayField(card.context.constraints)}`,
+    `- **동기**: ${displayField(report.context.motivation)}`,
+    `- **현재 상황**: ${displayField(report.context.currentSituation)}`,
+    `- **관련 경험**: ${displayField(report.context.experience)}`,
+    `- **제약 조건**: ${displayField(report.context.constraints)}`,
     '',
     '## 3. Exploration Map',
     '',
   ];
 
-  if (card.explorationMap.length === 0) {
+  if (report.explorationMap.length === 0) {
     lines.push('- 기록된 탐색 개념 없음 (미확인)');
   } else {
     lines.push(
       '| 개념 | 탐색 전 지식 수준 | 탐색 후 인식 수준 | 실천 경험 | 근거 유형 | 구분 | 연관 개념 |',
     );
     lines.push('|---|---|---|---|---|---|---|');
-    for (const item of card.explorationMap) {
+    for (const item of report.explorationMap) {
       const relations = item.relations?.length ? item.relations.join(', ') : '-';
       const isUserAssessed =
         item.afterKnowledgeLevel !== 'unverified' &&
@@ -345,26 +345,26 @@ export function renderExplorationCardMarkdown(cardInput: ExplorationCard): strin
   }
 
   lines.push('', '## 4. Discoveries', '');
-  if (card.discoveries.length === 0) {
+  if (report.discoveries.length === 0) {
     lines.push(
-      card.metacognitiveChanges.status === 'none'
+      report.metacognitiveChanges.status === 'none'
         ? '- 새롭게 발견한 내용 없음 (정상 결과로 기록)'
         : '- 새롭게 발견한 내용 없음 (또는 미확인)',
     );
   } else {
-    for (const discovery of card.discoveries) {
+    for (const discovery of report.discoveries) {
       lines.push(`- ${discovery.summary} *(근거: ${EVIDENCE_LABEL[discovery.evidenceType]})*`);
     }
   }
 
   lines.push('', '## 5. Metacognitive Changes', '');
-  if (card.metacognitiveChanges.status === 'observed' && card.metacognitiveChanges.items.length > 0) {
-    for (const change of card.metacognitiveChanges.items) {
+  if (report.metacognitiveChanges.status === 'observed' && report.metacognitiveChanges.items.length > 0) {
+    for (const change of report.metacognitiveChanges.items) {
       lines.push(
         `- **${change.topic}**: ${change.beforePerception} → ${change.afterPerception} *(근거: ${EVIDENCE_LABEL[change.evidenceType]})*`,
       );
     }
-  } else if (card.metacognitiveChanges.status === 'none') {
+  } else if (report.metacognitiveChanges.status === 'none') {
     lines.push('- 탐색 전후 뚜렷한 자기 인식 변화 없음 (정상 결과로 기록)');
   } else {
     lines.push('- 미확인');
@@ -374,43 +374,43 @@ export function renderExplorationCardMarkdown(cardInput: ExplorationCard): strin
     '',
     '## 6. Selected Direction',
     '',
-    `- **관심 영역**: ${card.selectedDirection.areasOfInterest.length > 0 ? card.selectedDirection.areasOfInterest.join(', ') : '미확인'}`,
-    `- **선택 주제**: ${card.selectedDirection.selectedTopics.join(', ')}`,
-    `- **선택 이유**: ${card.selectedDirection.rationale}`,
-    `- **사용자 확인 여부**: ${card.selectedDirection.confirmed ? '확인됨' : '미확인 (초안)'}`,
+    `- **관심 영역**: ${report.selectedDirection.areasOfInterest.length > 0 ? report.selectedDirection.areasOfInterest.join(', ') : '미확인'}`,
+    `- **선택 주제**: ${report.selectedDirection.selectedTopics.join(', ')}`,
+    `- **선택 이유**: ${report.selectedDirection.rationale}`,
+    `- **사용자 확인 여부**: ${report.selectedDirection.confirmed ? '확인됨' : '미확인 (초안)'}`,
     '',
     '## 7. Remaining Questions',
     '',
   );
 
-  if (card.remainingQuestions.length === 0) {
+  if (report.remainingQuestions.length === 0) {
     lines.push('- 추가 미확인 사항 없음');
   } else {
-    for (const q of card.remainingQuestions) {
+    for (const q of report.remainingQuestions) {
       lines.push(`- ${q}`);
     }
   }
 
   lines.push('', '## 8. References', '', '### 외부 출처 (Google Search Grounding)', '');
-  if (card.references.externalSources.length === 0) {
+  if (report.references.externalSources.length === 0) {
     lines.push('- 확인된 외부 출처 없음 (미확인)');
   } else {
-    for (const [idx, src] of card.references.externalSources.entries()) {
+    for (const [idx, src] of report.references.externalSources.entries()) {
       lines.push(`${idx + 1}. [${src.title}](${src.uri})`);
     }
   }
 
   lines.push('', '### 사용자 진술', '');
-  if (card.references.userStatements.length === 0) {
+  if (report.references.userStatements.length === 0) {
     lines.push('- 기록 없음');
   } else {
-    for (const stmt of card.references.userStatements) {
+    for (const stmt of report.references.userStatements) {
       lines.push(`- ${stmt}`);
     }
   }
 
   lines.push('', '### 판단 근거', '');
-  for (const basis of card.references.judgmentBases) {
+  for (const basis of report.references.judgmentBases) {
     lines.push(`- ${basis}`);
   }
 
@@ -418,11 +418,11 @@ export function renderExplorationCardMarkdown(cardInput: ExplorationCard): strin
   return lines.join('\n');
 }
 
-export function sanitizeCardSlug(raw: string): string {
+export function sanitizeReportSlug(raw: string): string {
   const slug = raw
     .toLowerCase()
     .replace(/[^a-z0-9-_]+/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
-  return slug || 'exploration-card';
+  return slug || 'exploration-report';
 }
