@@ -62,6 +62,10 @@
 * [`product/VISION.md`](./product/VISION.md) — 제품 전체 비전, 모듈 경계(`goal_explorer` → `Helm` → `Chamber`) 및 모듈 간 인계 계약
 * [`product/goal-explorer/DESIGN.md`](./product/goal-explorer/DESIGN.md) — `goal_explorer` 논리 설계 (원칙·워크플로·상태 모델)
 * [`product/goal-explorer/EVALUATION.md`](./product/goal-explorer/EVALUATION.md) — `goal_explorer` 평가 루브릭 (`V1~V4`, `B1~B4`, `S1~S4`, 시나리오)
+* **실험 모듈 상세설계 (`Draft`) · 관련 결정**
+  * [`specs/07-local-headless-web.md`](./specs/07-local-headless-web.md) — 로컬 웹 + Headless `agy` 실험 모듈 (`Draft`, 세션 인수인계 포함)
+  * [`adr/0006-agy-headless-web.md`](./adr/0006-agy-headless-web.md) — `agy` Headless + 로컬 웹 실험 선택 결정
+  * [`adr/0007-local-headless-v01-decisions.md`](./adr/0007-local-headless-v01-decisions.md) — 로컬 Headless 웹 v0.1 MVP 5대 설계 결정
 * *(신규 모듈 `Helm` 이후 상세설계는 `docs/specs/NN-*.md`에 `도메인: product` 및 `수명주기` 헤더로 작성; 기존 `01~06`은 불변 스냅샷으로 보존)*
 
 ### C. 템플릿
