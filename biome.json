@@ -1,7 +1,7 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "files": {
-    "includes": ["src/**/*.ts", "guardrails/**/*.ts"]
+    "includes": ["src/**/*.ts", "src/agents/*/web/public/*.js", "guardrails/**/*.ts"]
   },
   "formatter": {
     "enabled": true,
@@ -40,8 +40,8 @@
                 },
                 "patterns": [
                   {
-                    "group": ["../tools/*", "../evals/*", "../agent*", "../instruction*", "../*.subagent*"],
-                    "message": "순수 domain/ 모듈은 같은 에이전트의 tools/·evals/·agent/·instruction을 참조할 수 없습니다."
+                    "group": ["../tools/*", "../mcp/*", "../web/*", "../evals/*", "../agent*", "../instruction*", "../*.subagent*"],
+                    "message": "순수 domain/ 모듈은 같은 에이전트의 tools/·mcp/·web/·evals/·agent/·instruction을 참조할 수 없습니다."
                   }
                 ]
               }

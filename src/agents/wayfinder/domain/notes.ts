@@ -1,0 +1,246 @@
+import { z } from 'zod';
+
+export type NoteErrorCode =
+  | 'INVALID_INPUT'
+  | 'NOT_FOUND'
+  | 'NOT_ACTIVE'
+  | 'ACTIVE_DIRECTION_EXISTS'
+  | 'ACTIVE_GOAL_EXISTS'
+  | 'DONE_STEP_CHANGED'
+  | 'INVALID_ORDER'
+  | 'ALREADY_EXISTS'
+  | 'NOT_ELIGIBLE'
+  | 'PENDING_EXISTS'
+  | 'ALREADY_DECIDED'
+  | 'ABOUT_ME_NOT_SAVED'
+  | 'REQUEST_EXISTS'
+  | 'STORAGE_ERROR';
+
+/** 규칙 위반을 도구가 `{ status: 'rejected', code }`로 바꿀 수 있게 전달하는 오류. */
+export class NoteError extends Error {
+  constructor(
+    readonly code: NoteErrorCode,
+    message: string,
+    readonly details: Record<string, string> = {},
+  ) {
+    super(message);
+    this.name = 'NoteError';
+  }
+}
+
+const text = z.string().trim().min(1).max(2000);
+const shortText = z.string().trim().min(1).max(300);
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const stepId = z.number().int().min(1);
+
+export const slugSchema = z
+  .string()
+  .max(60)
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, '영문 소문자, 숫자, 하이픈만 쓸 수 있습니다.');
+export const directionIdSchema = z
+  .string()
+  .max(80)
+  .regex(/^\d{4}-[a-z0-9]+(-[a-z0-9]+)*$/);
+export const goalIdSchema = z
+  .string()
+  .max(80)
+  .regex(/^\d{4}-\d{2}-\d{2}-[a-z0-9]+(-[a-z0-9]+)*$/);
+
+const directionContent = {
+  title: text,
+  firstWords: text,
+  reason: text.optional(),
+  wantedState: text.optional(),
+  blocker: text.optional(),
+  triedFeeling: text.optional(),
+  expectation: text.optional(),
+};
+
+export const directionSchema = z.object({
+  schemaVersion: z.literal(1),
+  id: directionIdSchema,
+  status: z.enum(['active', 'replaced', 'dropped']),
+  replacedBy: directionIdSchema.optional(),
+  replaces: directionIdSchema.optional(),
+  createdOn: date,
+  ...directionContent,
+  otherPaths: z.array(text),
+  later: z.array(text),
+});
+export type Direction = z.infer<typeof directionSchema>;
+
+export const directionInputSchema = z.object({
+  ...directionContent,
+  title: text.optional(),
+  firstWords: text.optional(),
+  directionId: directionIdSchema.optional(),
+  slug: slugSchema.optional(),
+  otherPaths: z.array(text).optional(),
+  later: z.array(text).optional(),
+  replacesActive: z.boolean().optional(),
+  drop: z.boolean().optional(),
+});
+export type DirectionInput = z.infer<typeof directionInputSchema>;
+
+const cardSchema = z.object({
+  why: text.optional(),
+  result: text,
+  doneCriteria: text,
+  notNow: z.array(z.object({ text, suggestedByAi: z.boolean() })),
+  conditions: z.array(text),
+  biggerGoal: text.optional(),
+});
+
+export const stepInputSchema = z.object({
+  id: stepId,
+  title: text,
+  minutes: z.number().int().min(1).max(60),
+  group: z.enum(['first', 'next', 'finish']),
+  waitsFor: z.array(stepId),
+  doneWhen: text,
+  why: text.optional(),
+  aiFirst: text.optional(),
+  myPart: text.optional(),
+});
+export type StepInput = z.infer<typeof stepInputSchema>;
+export const stepSchema = stepInputSchema.extend({ done: z.boolean() });
+export type Step = z.infer<typeof stepSchema>;
+
+export const resultSchema = z.enum(['done', 'partial', 'stopped']);
+export type GoalResult = z.infer<typeof resultSchema>;
+
+export const goalSchema = z.object({
+  schemaVersion: z.literal(1),
+  id: goalIdSchema,
+  title: text,
+  status: z.enum(['active', 'done', 'partial', 'stopped']),
+  directionId: directionIdSchema.optional(),
+  createdOn: date,
+  card: cardSchema,
+  sharedInfo: z.array(text),
+  steps: z.array(stepSchema),
+  lastStepId: z.number().int().min(0),
+  later: z.array(text),
+  closedAt: z.iso.datetime().optional(),
+});
+export type Goal = z.infer<typeof goalSchema>;
+
+export const goalInputSchema = z.object({
+  goalId: goalIdSchema.optional(),
+  slug: slugSchema.optional(),
+  title: text,
+  card: cardSchema,
+  directionId: directionIdSchema.optional(),
+});
+export type GoalInput = z.infer<typeof goalInputSchema>;
+
+export const stepsInputSchema = z.object({
+  goalId: goalIdSchema,
+  sharedInfo: z.array(text),
+  steps: z.array(stepInputSchema).min(1),
+  later: z.array(text),
+});
+export type StepsInput = z.infer<typeof stepsInputSchema>;
+
+export const goalUpdateSchema = z
+  .object({
+    goalId: goalIdSchema,
+    completeStepId: stepId.optional(),
+    reopenStepId: stepId.optional(),
+    addLater: text.optional(),
+  })
+  .refine((v) => v.completeStepId || v.reopenStepId || v.addLater, '바꿀 내용이 없습니다.')
+  .refine(
+    (v) => !v.completeStepId || v.completeStepId !== v.reopenStepId,
+    '같은 태스크를 완료하면서 취소할 수 없습니다.',
+  );
+export type GoalUpdate = z.infer<typeof goalUpdateSchema>;
+
+const guessed = z.object({ text, guess: z.boolean() });
+const retroContent = {
+  goalId: goalIdSchema,
+  result: resultSchema,
+  remained: text,
+  movedBy: guessed.optional(),
+  stoppedBy: guessed.optional(),
+  changeNext: z.object({ text, suggestedByAi: z.boolean() }),
+  quotes: z.array(shortText).max(3),
+};
+export const retroInputSchema = z.object(retroContent);
+export type RetroInput = z.infer<typeof retroInputSchema>;
+export const retroSchema = z.object({
+  schemaVersion: z.literal(1),
+  createdOn: date,
+  ...retroContent,
+});
+export type Retro = z.infer<typeof retroSchema>;
+
+/** 사용자가 있는 곳의 날짜. UTC를 쓰면 아침에 하루 전 날짜가 된다. */
+export function localDate(now: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+export function appendUnique(current: readonly string[], added: readonly string[] = []): string[] {
+  return [...new Set([...current, ...added])];
+}
+
+export function requireActiveGoal(goal: Goal): void {
+  if (goal.status !== 'active') {
+    throw new NoteError('NOT_ACTIVE', `이미 닫힌 목표입니다: ${goal.id}`);
+  }
+}
+
+export function saveGoalCard(
+  input: GoalInput,
+  goals: readonly Goal[],
+  takenIds: ReadonlySet<string>,
+  today: string,
+): Goal {
+  const { goalId, slug, title, card, directionId } = input;
+  if (goalId) {
+    const goal = goals.find((g) => g.id === goalId);
+    if (!goal) throw new NoteError('NOT_FOUND', `목표를 찾을 수 없습니다: ${goalId}`);
+    requireActiveGoal(goal);
+    // 말하지 않은 칸을 지운 것으로 보지 않는다.
+    const why = card.why ?? goal.card.why;
+    const biggerGoal = card.biggerGoal ?? goal.card.biggerGoal;
+    return {
+      ...goal,
+      title,
+      card: { ...card, why, biggerGoal },
+      directionId: directionId ?? goal.directionId,
+    };
+  }
+  const active = goals.find((g) => g.status === 'active');
+  if (active) {
+    throw new NoteError('ACTIVE_GOAL_EXISTS', '진행 중인 목표가 이미 있습니다.', {
+      goalId: active.id,
+      title: active.title,
+    });
+  }
+  if (!slug) throw new NoteError('INVALID_INPUT', '새 목표에는 slug가 필요합니다.');
+  let id = `${today}-${slug}`;
+  for (let n = 2; takenIds.has(id); n += 1) id = `${today}-${slug}-${n}`;
+  return {
+    schemaVersion: 1,
+    id,
+    title,
+    status: 'active',
+    directionId,
+    createdOn: today,
+    card,
+    sharedInfo: [],
+    steps: [],
+    lastStepId: 0,
+    later: [],
+  };
+}
+
+export function closeGoal(goal: Goal, result: GoalResult, now: Date): Goal {
+  return { ...goal, status: result, closedAt: goal.closedAt ?? now.toISOString() };
+}
+
+export function createRetro(input: RetroInput, today: string): Retro {
+  return { schemaVersion: 1, createdOn: today, ...input };
+}

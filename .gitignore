@@ -25,6 +25,9 @@ transcripts/
 outputs/**
 !outputs/goal-explorations/
 !outputs/goal-explorations/.gitkeep
+!outputs/voyages/
+outputs/voyages/**
+!outputs/voyages/.gitkeep
 
 # OS & editor files
 .DS_Store
