@@ -59,7 +59,6 @@
       "pattern": "^outputs/.+$",
       "allowExact": [
         "outputs/.gitkeep",
-        "outputs/goal-explorations/.gitkeep",
         "outputs/voyages/.gitkeep"
       ],
       "reason": "[저장소 특화 규칙 — 템플릿 이식 시 커스터마이징] 개인 에이전트 실행 출력물(outputs/**)은 저장소에 커밋할 수 없습니다."

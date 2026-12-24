@@ -23,8 +23,6 @@ transcripts/
 
 # Personal agent runtime outputs (keep folder placeholder only)
 outputs/**
-!outputs/goal-explorations/
-!outputs/goal-explorations/.gitkeep
 !outputs/voyages/
 outputs/voyages/**
 !outputs/voyages/.gitkeep

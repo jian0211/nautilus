@@ -1,42 +1,36 @@
-# Nautilus — Product Vision & Module Map (SSOT)
+# Nautilus — Product Vision (SSOT)
 
-- **프로젝트 성격**: 개인 한 명의 목표 탐색 · 목표 설정 · 실행 · 회고를 통한 지속적 성장을 지원하는 AI 에이전트 프로젝트 (다중 사용자 서비스는 범위 밖)
+- **프로젝트 성격**: 개인 한 명이 원하는 것을 찾고, 목표로 만들고, 해 보고, 돌아보는 일을 돕는 AI 에이전트 프로젝트 (다중 사용자 서비스는 범위 밖)
 - **핵심 가치**:
-  - **Discovery**: 기존에 몰랐던 지식·관점·문제 해결 가능성을 발견한다.
-  - **Metacognition**: 자신의 지식 수준·사고방식·판단과 행동에 대한 이해를 높인다.
-  - **Direction**: 발견과 자기 이해를 바탕으로 성장 방향과 목표를 스스로 선택한다.
+  - **Discovery**: 몰랐던 관점과 진짜 어려움을 발견한다.
+  - **Metacognition**: 자신의 생각과 행동을 이해한다.
+  - **Direction**: 이해한 것을 바탕으로 어디로 갈지 스스로 정한다.
 
 ---
 
-## 1. 모듈 지도 및 책임 경계
+## 1. 길잡이 `wayfinder`와 네 단계
 
 ```mermaid
 flowchart LR
-  M1["1. goal_explorer (구현 완료)<br/>막연한 소망 탐색 · 방향 선택"] -->|outputs/goal-explorations/*.md| M2["2. Helm (설계 예정)<br/>목표 문장 · 성공 조건 · 실행 구조화"]
-  M2 -->|목표 명세 전달| M3["3. Chamber (장기 구상)<br/>실행 · 회고 성장 사이클 기록"]
+  F["원하는 것 찾기"] --> G["목표 다듬기"] --> S["태스크로 해 보기"] --> R["돌아보기"]
+  R -->|배운 것 하나| G
+  R -.-> F
 ```
 
-| 모듈 | 상태 | 단일 책임 | 명확한 제외 범위 (경계) | 기준 문서 (SSOT) |
-|---|---|---|---|---|
-| **1. `goal_explorer`** *(초기 코드명: Sonar)* | MVP 완료 | 막연한 소망 탐색, 근거 기반 지식 지도 구성, 성장 방향 선택 및 Exploration Report 출력 | 목표 문장 확정, 성공 조건 정의, 실행 계획·주차별 로드맵 생성 | [`goal-explorer/DESIGN.md`](./goal-explorer/DESIGN.md) · [`EVALUATION.md`](./goal-explorer/EVALUATION.md) |
-| **2. `Helm`** *(가칭 — 설계 시 직관적 명칭 확정)* | 설계 예정 | 선택한 방향을 구체적 **목표 문장 · 성공 조건 · 목표/태스크 구분**으로 명확화 (목표 문장은 사용자가 작성, AI는 피드백) | 방향 재탐색(앞단 책임), 장기 실행 추적·회고(뒷단 책임) | 착수 시 `docs/specs/07-*.md` 단일 LLD로 작성 |
-| **3. `Chamber`** *(가칭)* | 장기 구상 | 목표 설정 → 실행 → 회고의 지속적 성장 사이클 기록 | 초기 MVP 범위 밖 | 추후 LLD 작성 |
+하나의 에이전트가 한 대화에서 네 단계를 이어 준다. 단계는 사용자가 고르지 않고 길잡이가 대화로 판단하며, 앞뒤로 오갈 수 있다. 실행 방식과 저장 규칙은 [`specs/07-wayfinder.md`](../specs/07-wayfinder.md)를 따른다.
 
 ---
 
-## 2. `goal_explorer` → `Helm` 인계 계약 (Handoff Contract)
+## 2. 대화 원칙
 
-- **입력 데이터 경로**: `outputs/goal-explorations/*.md` (공개 샘플: [`examples/goal-exploration-sample.md`](../../examples/goal-exploration-sample.md), 스키마: `src/agents/goal_explorer/domain/exploration_report.ts`)
-- **Helm이 직접 활용하는 핵심 입력 섹션**:
-  1. **`6. Selected Direction`**: 사용자가 확정 선택한 주제와 선택 이유
-  2. **`2. Context`**: 동기, 현재 상황, 관련 경험, 시간/환경 제약 조건
-  3. **`7. Remaining Questions`**: 앞단에서 미확인으로 남겨둔 제약 조건 및 추가 확인 항목
-- **앞단 실사용에서 인계된 공통 설계 원칙 · 교훈**:
-  - **4대 원칙 계승 (`P1~P4`)**: Human Agency(사용자가 직접 결정), Adaptive Exploration, Meaningful Interaction(한 턴에 반응 대상 하나), Intellectual Integrity(사실·추론 구분, 정량 점수·성격 단정 배제).
-  - **UX 교훈 (응답 지연 최소화)**: `goal_explorer` 실사용에서 턴당 직렬 모델 호출(2~5회)과 `stream: false` 대기로 11~65초 지연이 체감됨 → Helm 설계 시 도구 호출 최소화·스트리밍·응답 지연 예산을 초기부터 고려한다.
+- **스스로 정한다**: 길은 함께 찾고, 어디로 갈지는 사용자가 정한다. 동의한 것만 저장한다.
+- **이해가 먼저다**: 제안하기 전에 이해한 내용을 보여 주고 맞춘다. 힘든 이야기에는 서둘러 풀지 않는다.
+- **사실과 짐작을 나눈다**: 성격을 단정하거나 점수를 매기지 않고, 출처를 지어내지 않는다.
+- **덜어 내는 것도 답이다**: 쉬기나 그만두기로 끝나도 괜찮다.
+- **기다림을 줄인다**: 모델 왕복을 줄이고, 기다리는 동안 무엇을 하는지 보여 준다.
 
 ---
 
 ## 3. 문서 운영 기준
 
-- 문서 수명주기(`Living` vs `Point-in-Time` vs `Archive`), 신규 모듈(`Helm` 이후) LLD 작성 위치 및 독립성 원칙은 [`docs/README.md`](../README.md)를 단일 기준(SSOT)으로 따른다.
+문서 수명주기와 작성 위치는 [`docs/README.md`](../README.md)를 단일 기준(SSOT)으로 따른다.

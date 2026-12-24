@@ -32,8 +32,7 @@ flowchart LR
 
 ## 主な構成
 
-- **目標探索 AI エージェント（`goal_explorer`）**: 文脈理解・根拠付き探索・方向性選択・構造化サマリー出力を担うエージェント。状態遷移や根拠抽出などのコアロジックはエージェントフレームワーク非依存の純粋 TypeScript として分離し、評価駆動開発（EDD）で品質を検証します。
-- **成長ナビゲーター（`wayfinder`、実験中）**: やりたいことの発見、目標の明確化、タスク分割、振り返りを一つのサイクルとしてつなぐローカル Web エージェント。API キーなしで Antigravity CLI（`agy`）を使って対話し、記録のルールは純粋 TypeScript とローカル MCP サーバーが守ります。`goal_explorer` を置き換える予定です。[実行方法](#wayfinder-の実行)
+- **成長ナビゲーター（`wayfinder`）**: やりたいことの発見、目標の明確化、タスク分割、振り返りを一つのサイクルとしてつなぐローカル Web エージェント。API キーなしで Antigravity CLI（`agy`）を使って対話し、記録のルールは純粋 TypeScript とローカル MCP サーバーが守ります。[実行方法](#wayfinder-の実行)
 - **1人 AI-Native 開発システム**: 設計ゲート・タスク分割・隔離実装・Fail-Closed CI・自動 AI PR レビュー・学習および定期点検までを一貫したガードレールとして組み込んでいます。
 
 ---
@@ -59,11 +58,10 @@ flowchart LR
 
 具体的なバージョン・スクリプト・設計判断は常に最新の単一ソース（SSOT）を参照する構成にしています。
 
-- **コア技術**: TypeScript · Node.js · Google ADK · Gemini API (Google Search Grounding) · Zod · Biome · GitHub Actions
+- **コア技術**: TypeScript · Node.js · Antigravity CLI (`agy`) · MCP · Zod · Biome · GitHub Actions
 - **バージョン・コマンド一覧**: [`package.json`](./package.json)
 - **開発ルール・ワークフロー**: [`AGENTS.md`](./AGENTS.md)
 - **設計・意思決定ドキュメント**: [`docs/README.md`](./docs/README.md) *(原文は韓国語)*
-- **実行結果サンプル**: [`examples/`](./examples)
 
 ---
 
