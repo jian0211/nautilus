@@ -1,7 +1,7 @@
 {
   "name": "nautilus",
   "version": "0.1.0",
-  "description": "Nautilus — personal goal-exploration AI agent and 6-stage AI-Native SDLC system",
+  "description": "Nautilus — personal growth guide (wayfinder) and 6-stage AI-Native SDLC system",
   "main": "index.js",
   "directories": {
     "doc": "docs"
@@ -16,13 +16,9 @@
     "guard:docs": "npm run build:guardrails && node dist-guardrails/doc_guard.js --strict",
     "review:pr": "npm run build:guardrails && node dist-guardrails/pr_review.js",
     "hooks:install": "git config core.hooksPath .githooks",
-    "adk:run": "adk run src/agents/goal_explorer/agent.ts",
-    "adk:web": "adk web src/agents",
     "wayfinder": "npm run build && node dist/agents/wayfinder/web/main.js",
     "wayfinder:mock": "npm run build && AGY_MODE=mock node dist/agents/wayfinder/web/main.js",
-    "eval:wayfinder": "npm run build && node dist/agents/wayfinder/evals/run_eval.js",
-    "eval:agent": "npm run build && node --env-file=.env dist/agents/goal_explorer/evals/run_eval.js",
-    "verify:e2e": "npm run build && node --env-file=.env dist/agents/goal_explorer/evals/run_e2e.js"
+    "eval:wayfinder": "npm run build && node dist/agents/wayfinder/evals/run_eval.js"
   },
   "repository": {
     "type": "git",
@@ -36,13 +32,11 @@
   "homepage": "https://github.com/jian0211/nautilus#readme",
   "private": true,
   "dependencies": {
-    "@google/adk": "2.5.0",
     "@modelcontextprotocol/sdk": "1.32.3",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
-    "@google/adk-devtools": "2.5.0",
     "@types/node": "26.6.7",
     "typescript": "7.0.2"
   }

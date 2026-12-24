@@ -32,8 +32,7 @@ flowchart LR
 
 ## 주요 구성
 
-- **목표 탐색 AI 에이전트 (`goal_explorer`)**: 맥락 이해·근거 기반 탐색·방향 선택·구조화 요약 출력을 담당하는 에이전트입니다. 상태 머신과 출처 추출 같은 핵심 로직은 에이전트 프레임워크 비의존 순수 TypeScript로 분리해 평가 주도 개발(EDD)로 품질을 검증합니다.
-- **성장 길잡이 (`wayfinder`, 실험 중)**: 원하는 것 찾기, 목표 다듬기, 태스크 나누기, 회고를 한 바퀴로 이어 주는 로컬 웹 에이전트입니다. API 키 없이 Antigravity CLI(`agy`)로 대화하고, 기록 규칙은 순수 TypeScript와 로컬 MCP 서버가 지킵니다. `goal_explorer`를 대체할 예정입니다. [실행 방법](#wayfinder-실행)
+- **성장 길잡이 (`wayfinder`)**: 원하는 것 찾기, 목표 다듬기, 태스크 나누기, 회고를 한 바퀴로 이어 주는 로컬 웹 에이전트입니다. API 키 없이 Antigravity CLI(`agy`)로 대화하고, 기록 규칙은 순수 TypeScript와 로컬 MCP 서버가 지킵니다. [실행 방법](#wayfinder-실행)
 - **1인 AI-Native 개발 시스템**: 설계 게이트·태스크 분해·격리 구현·Fail-Closed CI·자동 AI PR 리뷰·학습 및 정기 점검까지 일관된 가드레일로 통합했습니다.
 
 ---
@@ -59,8 +58,7 @@ flowchart LR
 
 구체적인 버전·스크립트·설계 결정 목록은 항상 최신 단일 진실원(SSOT)을 직접 참조하도록 구성했습니다.
 
-- **핵심 기술**: TypeScript · Node.js · Google ADK · Gemini API (Google Search Grounding) · Zod · Biome · GitHub Actions
+- **핵심 기술**: TypeScript · Node.js · Antigravity CLI (`agy`) · MCP · Zod · Biome · GitHub Actions
 - **버전 · 명령어 목록**: [`package.json`](./package.json)
 - **개발 규칙 · 워크플로**: [`AGENTS.md`](./AGENTS.md)
 - **설계 · 의사결정 문서**: [`docs/README.md`](./docs/README.md)
-- **실행 결과 샘플**: [`examples/`](./examples)

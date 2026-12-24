@@ -12,8 +12,7 @@
 - `docs/adr/` — 아키텍처 결정 기록(MADR 4.0)
 - `docs/product/` — 프로덕트(Nautilus) 비전·모듈 설계·평가 문서
 - `guardrails/` — 저장소 자동 가드레일 (`commit_guard.ts`, `doc_guard.ts` + `tests/`)
-- `src/` — 순수 제품 코드 (`agents/<모듈명>/`: `domain/`, `tools/`, `evals/`)
-- `examples/` — 공개용 에이전트 실행 결과 샘플
+- `src/` — 순수 제품 코드 (`agents/<모듈명>/`: `domain/`, `tools/`, `mcp/`, `web/`, `evals/`)
 - `outputs/` — 로컬 개인 에이전트 실행 결과물 (커밋 차단)
 
 ## 2. 초기 설정 및 핵심 명령어
