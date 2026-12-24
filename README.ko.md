@@ -33,7 +33,25 @@ flowchart LR
 ## 주요 구성
 
 - **목표 탐색 AI 에이전트 (`goal_explorer`)**: 맥락 이해·근거 기반 탐색·방향 선택·구조화 요약 출력을 담당하는 에이전트입니다. 상태 머신과 출처 추출 같은 핵심 로직은 에이전트 프레임워크 비의존 순수 TypeScript로 분리해 평가 주도 개발(EDD)로 품질을 검증합니다.
+- **성장 길잡이 (`wayfinder`, 실험 중)**: 원하는 것 찾기, 목표 다듬기, 태스크 나누기, 회고를 한 바퀴로 이어 주는 로컬 웹 에이전트입니다. API 키 없이 Antigravity CLI(`agy`)로 대화하고, 기록 규칙은 순수 TypeScript와 로컬 MCP 서버가 지킵니다. `goal_explorer`를 대체할 예정입니다. [실행 방법](#wayfinder-실행)
 - **1인 AI-Native 개발 시스템**: 설계 게이트·태스크 분해·격리 구현·Fail-Closed CI·자동 AI PR 리뷰·학습 및 정기 점검까지 일관된 가드레일로 통합했습니다.
+
+---
+
+## wayfinder 실행
+
+1. [Antigravity CLI](https://antigravity.google/docs/cli/headless)를 설치하고 `agy`를 한 번 실행해 로그인합니다.
+2. `~/.gemini/antigravity-cli/settings.json`에 기록 도구를 허용합니다. 이미 파일이 있으면 `allow` 목록에 한 줄만 더합니다. 터미널이나 파일 접근은 허용하지 않습니다.
+   ```json
+   { "permissions": { "allow": ["mcp(wayfinder/*)"] } }
+   ```
+3. `npm ci` 후 `npm run wayfinder`를 실행하고 `http://127.0.0.1:47613`을 엽니다. `agy` 없이 화면만 보려면 `npm run wayfinder:mock`을 씁니다.
+
+**알아 둘 점**
+- 대화와 기록 요약은 `agy`를 거쳐 Google로 전송되고, Antigravity 요금제의 사용량을 씁니다.
+- 기록은 `outputs/voyages/`에 저장되며 커밋되지 않습니다. 화면의 대화는 브라우저(localStorage)에 남고 "새 대화"를 누르면 지워집니다. 확인한 `about_me` 문장은 다음 답을 받을 때까지 `~/.nautilus/wayfinder/session.json`에도 남습니다. `agy`는 대화를 `~/.gemini/antigravity-cli/`에 따로 보관하고, 이 앱은 그것을 지우지 않습니다.
+- `agy`에 전역으로 등록한 다른 MCP 서버의 도구도 길잡이에게 보입니다. 전역으로 허용해 둔 도구는 실행될 수 있습니다.
+- 모델은 `WAYFINDER_MODEL`, 포트는 `WAYFINDER_PORT`로 바꿀 수 있습니다.
 
 ---
 

@@ -33,7 +33,25 @@ flowchart LR
 ## 主な構成
 
 - **目標探索 AI エージェント（`goal_explorer`）**: 文脈理解・根拠付き探索・方向性選択・構造化サマリー出力を担うエージェント。状態遷移や根拠抽出などのコアロジックはエージェントフレームワーク非依存の純粋 TypeScript として分離し、評価駆動開発（EDD）で品質を検証します。
+- **成長ナビゲーター（`wayfinder`、実験中）**: やりたいことの発見、目標の明確化、タスク分割、振り返りを一つのサイクルとしてつなぐローカル Web エージェント。API キーなしで Antigravity CLI（`agy`）を使って対話し、記録のルールは純粋 TypeScript とローカル MCP サーバーが守ります。`goal_explorer` を置き換える予定です。[実行方法](#wayfinder-の実行)
 - **1人 AI-Native 開発システム**: 設計ゲート・タスク分割・隔離実装・Fail-Closed CI・自動 AI PR レビュー・学習および定期点検までを一貫したガードレールとして組み込んでいます。
+
+---
+
+## wayfinder の実行
+
+1. [Antigravity CLI](https://antigravity.google/docs/cli/headless) をインストールし、`agy` を一度起動してログインします。
+2. `~/.gemini/antigravity-cli/settings.json` で記録ツールを許可します。すでにファイルがある場合は `allow` に一行だけ追加します。ターミナルやファイルへのアクセスは許可しません。
+   ```json
+   { "permissions": { "allow": ["mcp(wayfinder/*)"] } }
+   ```
+3. `npm ci` の後に `npm run wayfinder` を実行し、`http://127.0.0.1:47613` を開きます。`agy` なしで画面だけ見る場合は `npm run wayfinder:mock` を使います。
+
+**注意点**
+- 対話と記録の要約は `agy` を通じて Google に送信され、Antigravity プランの利用枠を消費します。
+- 記録は `outputs/voyages/` に保存され、コミットされません。画面の対話はブラウザ（localStorage）に残り、「새 대화（新しい対話）」を押すと消えます。確認済みの `about_me` の文は、次の返答を受け取るまで `~/.nautilus/wayfinder/session.json` にも残ります。`agy` は対話を `~/.gemini/antigravity-cli/` に別途保管し、本アプリはそれを削除しません。
+- `agy` にグローバル登録した他の MCP サーバーのツールもエージェントから見えます。グローバルで許可済みのツールは実行される可能性があります。
+- モデルは `WAYFINDER_MODEL`、ポートは `WAYFINDER_PORT` で変更できます。
 
 ---
 

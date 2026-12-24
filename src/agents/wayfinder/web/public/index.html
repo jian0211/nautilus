@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="wayfinder-token" content="__WAYFINDER_TOKEN__" />
+    <title>wayfinder</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <h1>wayfinder</h1>
+      <span id="mode" class="badge" hidden></span>
+      <span id="version" class="badge warn" hidden></span>
+      <div class="top-actions">
+        <button type="button" id="open-records">기록</button>
+        <button type="button" id="new-chat">새 대화</button>
+      </div>
+    </header>
+
+    <main id="scroll">
+      <section id="welcome" class="welcome">
+        <h2>어디쯤이든 괜찮아요</h2>
+        <p>떠오르는 대로 말해 주세요. 길은 같이 찾고, 어디로 갈지는 직접 정하시면 돼요.</p>
+        <div id="examples" class="examples">
+          <button type="button">하고 싶은 게 있는데 아직 흐릿해</button>
+          <button type="button">이 목표 어떤지 봐 줘</button>
+          <button type="button">하던 거 이어서 하자</button>
+          <button type="button">이 목표 돌아보고 싶어</button>
+        </div>
+        <p class="small">
+          대화와 기록 요약은 agy를 거쳐 Google로 전송돼요. 기록은 이 컴퓨터에 저장돼요.
+        </p>
+      </section>
+      <div id="messages" class="messages"></div>
+      <p id="status" class="status" role="status" hidden></p>
+      <section id="approval" class="card" aria-labelledby="approval-title" hidden>
+        <h2 id="approval-title">나에 대해 이렇게 적어 둘까요?</h2>
+        <p id="approval-fact" class="fact"></p>
+        <div class="row">
+          <button type="button" class="primary" data-action="save">저장</button>
+          <button type="button" data-action="edit">문장 고치기</button>
+          <button type="button" data-action="decline">저장 안 함</button>
+        </div>
+      </section>
+    </main>
+
+    <form id="composer" class="composer">
+      <label for="input" class="sr-only">보낼 말</label>
+      <textarea
+        id="input"
+        rows="1"
+        maxlength="4000"
+        placeholder="여기에 말해 주세요"
+        autocomplete="off"
+      ></textarea>
+      <button type="submit" class="primary" id="send">보내기</button>
+    </form>
+
+    <dialog id="records" aria-labelledby="records-title">
+      <div class="dialog-head">
+        <h2 id="records-title">기록</h2>
+        <button type="button" id="close-records">닫기</button>
+      </div>
+      <div class="records-body">
+        <nav id="record-list" aria-label="기록 목록"></nav>
+        <article id="record-view" tabindex="-1"></article>
+      </div>
+    </dialog>
+  </body>
+</html>
