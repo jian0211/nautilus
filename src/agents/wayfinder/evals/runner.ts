@@ -19,7 +19,8 @@ export interface SessionRecord {
 
 export interface SessionOptions {
   config: WebConfig;
-  turns: readonly string[];
+  /** 정해 둔 말, 또는 지금까지의 대화를 보고 다음 말을 정하는 함수. undefined면 끝낸다. */
+  turns: readonly string[] | ((record: SessionRecord) => Promise<string | undefined>);
   seed?: (storage: NotesStorage) => Promise<unknown>;
 }
 
@@ -40,7 +41,10 @@ export async function runSession<T>(
   try {
     await seed?.(storage);
     const record: SessionRecord = { turns: [] };
-    for (const user of turns) {
+    const next = Array.isArray(turns)
+      ? async () => turns[record.turns.length]
+      : (turns as Exclude<typeof turns, readonly string[]>);
+    for (let user = await next(record); user !== undefined; user = await next(record)) {
       tools = [];
       const started = Date.now();
       let firstMs = 0;
