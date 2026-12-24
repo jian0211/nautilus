@@ -50,12 +50,16 @@
   * [`04-isolated-build-and-proof.md`](./specs/04-isolated-build-and-proof.md) — 03단계 격리 Worktree·실행 증명 (초기 스냅샷)
   * [`05-cross-ai-pr-review.md`](./specs/05-cross-ai-pr-review.md) — 05단계 자동 AI PR 리뷰 (초기 스냅샷)
   * [`06-learning-and-feedback-loop.md`](./specs/06-learning-and-feedback-loop.md) — 06단계 학습·문서 정원사·메타 평가 (초기 스냅샷)
+  * [`07-wayfinder.md`](./specs/07-wayfinder.md) — 제품 모듈 `wayfinder` (방향 → 목표 → 실행 → 회고 길잡이) 승인 스냅샷
 * **아키텍처 결정 기록 (`docs/adr/`)**
   * [`0001-safety-net-biome-and-githooks.md`](./adr/0001-safety-net-biome-and-githooks.md) — Biome + `.githooks` + 단일 `ci-gate` 선택
   * [`0002-github-issues-as-task-ssot.md`](./adr/0002-github-issues-as-task-ssot.md) — GitHub Issues/Projects v2 태스크 SSOT 결정
   * [`0003-cross-ai-pr-review-and-shadow-mode.md`](./adr/0003-cross-ai-pr-review-and-shadow-mode.md) — PR 리뷰 워크플로 분리·봇 마커·Shadow Mode 결정
   * [`0004-learning-feedback-and-doc-gardening.md`](./adr/0004-learning-feedback-and-doc-gardening.md) — 0원 결정론적 학습·정원사 코어 및 주간 Issue 다이제스트 결정
   * [`0005-lightweight-root-guardrails-and-biome.md`](./adr/0005-lightweight-root-guardrails-and-biome.md) — Biome 위임 및 루트 `guardrails/` 2종 체제 슬림화 결정
+  * [`0006-agy-headless-web.md`](./adr/0006-agy-headless-web.md) — `agy` 헤드리스와 로컬 웹을 쓰는 결정
+  * [`0007-local-headless-v01-decisions.md`](./adr/0007-local-headless-v01-decisions.md) — 로컬 웹 v0.1의 세부 결정
+  * [`0008-wayfinder-on-agy.md`](./adr/0008-wayfinder-on-agy.md) — `goal_explorer`를 `agy` 기반 `wayfinder`로 대체하는 결정
 
 ### B. 프로덕트 (Nautilus)
 
