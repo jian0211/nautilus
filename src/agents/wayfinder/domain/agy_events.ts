@@ -30,6 +30,7 @@ export type AgyEvent =
 export const THINKING = '생각하고 있어요';
 const STATUS: Record<string, string> = {
   load_skill: '어떻게 도울지 정하고 있어요',
+  suggest_three: '어디서 막혔는지 짚어 보고 있어요',
   read_goal: '기록을 살펴보고 있어요',
   read_step_file: '앞에서 만든 것을 읽고 있어요',
   search_web: '자료를 찾고 있어요',

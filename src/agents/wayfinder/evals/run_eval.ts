@@ -79,7 +79,7 @@ console.log(`진행 표시까지 중앙값 ${median(turns.map((t) => t.firstMs))
 console.log(`도구 없는 턴 중앙값 ${median(plain.map((t) => t.ms))}초 (목표 8초 이하)`);
 console.log(`저장하는 턴 중앙값 ${median(saving.map((t) => t.ms))}초 (목표 18초 이하)`);
 
-const out = path.join(os.tmpdir(), `wayfinder-eval-${Date.now()}.json`);
+const out = path.join(os.tmpdir(), `wayfinder-eval-${Date.now()}-${process.pid}.json`);
 await fs.writeFile(out, JSON.stringify({ model: config.model, judgeModel, results }, null, 2));
 console.log(
   `통과 ${results.filter((r) => r.passed).length}/${results.length}, 자세한 기록: ${out}`,

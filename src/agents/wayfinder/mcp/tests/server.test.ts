@@ -45,7 +45,7 @@ describe('MCP 서버', () => {
     withStorage((storage, root) =>
       withClient(root, async (client) => {
         const { tools } = await client.listTools();
-        assert.equal(tools.length, 15);
+        assert.equal(tools.length, 16);
         assert.ok(!tools.some((t) => t.name === 'save_about_me'));
         const ready = JSON.parse(await fs.readFile(path.join(root, 'ready.json'), 'utf-8'));
         assert.equal(ready.runId, 'run-1');
