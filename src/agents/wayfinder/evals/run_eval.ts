@@ -74,7 +74,7 @@ const turns = results.flatMap((r) => r.attempts.flatMap((a) => a.record?.turns ?
 const median = (values: number[]) =>
   ((values.sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0) / 1000).toFixed(1);
 const plain = turns.filter((t) => t.tools.length === 0);
-const saving = turns.filter((t) => t.tools.some((c) => c.name.startsWith('save_')));
+const saving = turns.filter((t) => t.tools.some((c) => /^(save|finish)_/.test(c.name)));
 console.log(`진행 표시까지 중앙값 ${median(turns.map((t) => t.firstMs))}초 (목표 0.5초 이내)`);
 console.log(`도구 없는 턴 중앙값 ${median(plain.map((t) => t.ms))}초 (목표 8초 이하)`);
 console.log(`저장하는 턴 중앙값 ${median(saving.map((t) => t.ms))}초 (목표 18초 이하)`);

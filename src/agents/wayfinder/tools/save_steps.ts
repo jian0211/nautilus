@@ -16,25 +16,29 @@ const parameters = z.object({
         .int()
         .describe('1부터. 다시 나눌 때 새 태스크는 지금까지 쓴 가장 큰 번호보다 크게'),
       title: z.string().describe('무엇을 가지고 + 어떻게 해서 + 무엇이 남는지'),
-      minutes: z.number().int().describe('1~60'),
       group: z.string().describe('first(먼저) | next(그다음) | finish(마무리) 중 하나'),
       waitsFor: z
         .array(z.number().int())
         .describe('먼저 끝나야 할 태스크 id. first는 항상 빈 배열'),
-      doneWhen: z.string().describe('예, 아니요로 답할 수 있는 끝'),
+      doneWhen: z.string().describe('완료 목표. 예, 아니요로 답할 수 있게'),
       why: z.string().optional().describe('없으면 목표의 무엇이 안 되는지'),
       aiFirst: z.string().optional().describe('AI가 먼저 할 일과 분량'),
       myPart: z.string().optional().describe('사용자가 할 일'),
     }),
   ),
   later: z.array(z.string()).describe('없어도 목표가 이뤄지는 일. 있던 목록에 더해집니다'),
+  dropStepIds: z
+    .array(z.number().int())
+    .optional()
+    .describe('이미 시작했거나 결과가 있는데, 사용자가 빼기로 한 태스크 id'),
 });
 
 export function executeSaveSteps(input: unknown, storage = defaultStorage()) {
   return respond(async () => {
     const parsed = stepsInputSchema.parse(input);
     const before = await storage.getGoal(parsed.goalId);
-    const goal = replaceSteps(before, parsed);
+    const drafts = new Set(await storage.listStepFiles(before.id));
+    const goal = replaceSteps(before, parsed, drafts);
     const kept = new Set(goal.steps.map((s) => s.id));
     const removedSteps = before.steps
       .filter((s) => !kept.has(s.id))

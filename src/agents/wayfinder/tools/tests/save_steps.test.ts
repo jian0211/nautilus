@@ -32,11 +32,6 @@ describe('save_steps', () => {
         codeOf(await executeSaveSteps({ ...input, steps: wrongGroup }, storage)),
         'INVALID_INPUT',
       );
-      const tooLong = [step(1, { minutes: 90 })];
-      assert.equal(
-        codeOf(await executeSaveSteps({ ...input, steps: tooLong }, storage)),
-        'INVALID_INPUT',
-      );
       assert.deepEqual(await storage.getGoal(GOAL_ID), goal());
     }));
 
@@ -50,5 +45,17 @@ describe('save_steps', () => {
         again.removedSteps.map((s) => s.id),
         [1, 2],
       );
+    }));
+
+  it('초안이 있는 태스크를 말없이 빼지 않는다', () =>
+    withStorage(async (storage) => {
+      await storage.saveGoal(goal());
+      await executeSaveSteps(input, storage);
+      await storage.saveStepFile(GOAL_ID, 1, '# 초안');
+      const without = { ...input, steps: [step(3)] };
+      assert.equal(codeOf(await executeSaveSteps(without, storage)), 'STARTED_STEP_MISSING');
+      const dropped = await executeSaveSteps({ ...without, dropStepIds: [1] }, storage);
+      assert.equal(dropped.status, 'saved');
+      assert.equal(await storage.readStepFile(GOAL_ID, 1), '# 초안\n');
     }));
 });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { direction, goal, GOAL_ID, retro, step } from '../../tools/tests/test_helpers.js';
+import { direction, goal, GOAL_ID, retro, saved } from '../../tools/tests/test_helpers.js';
 import { EMPTY_LOG } from '../improvements.js';
 import type { Goal } from '../notes.js';
 import { buildSnapshot, type VoyageNotes } from '../voyage_snapshot.js';
@@ -19,7 +19,10 @@ const snap = (notes: Partial<VoyageNotes>) =>
     '2027-01-20',
   );
 const withSteps = (...done: boolean[]): Goal =>
-  goal({ steps: done.map((d, i) => ({ ...step(i + 1), done: d })), lastStepId: done.length });
+  goal({
+    steps: done.map((d, i) => saved(i + 1, { done: d, minutes: 30 })),
+    lastStepId: done.length,
+  });
 
 describe('기록 요약', () => {
   it('지금 단계를 순서대로 짐작한다', () => {
@@ -40,6 +43,19 @@ describe('기록 요약', () => {
       activeGoal?.nextSteps.map((s) => s.id),
       [2],
     );
+  });
+
+  it('끝난 태스크의 결과와 만들던 초안이 있는지 알리고, 옛 예상 시간은 뺀다', () => {
+    const [one, two] = withSteps(true, false).steps;
+    assert.ok(one && two);
+    const result = { summary: ['상자 하나'], file: 'steps/1.md' };
+    const { activeGoal } = snap({
+      goals: [goal({ steps: [{ ...one, result }, two], lastStepId: 2 })],
+      drafts: [1, 2],
+    });
+    assert.deepEqual(activeGoal?.doneSteps, [{ id: 1, title: one.title, owner: 'me', result }]);
+    assert.equal(activeGoal?.nextSteps[0]?.hasDraft, true);
+    assert.doesNotMatch(JSON.stringify(activeGoal), /minutes/);
   });
 
   it('가장 최근에 닫은 목표에 회고가 없을 때만 알린다', () => {
@@ -90,10 +106,7 @@ describe('기록 요약', () => {
   });
 
   it('다시 나눌 때 빠뜨리지 않게 기다리는 태스크와 공통 정보도 담는다', () => {
-    const steps = [step(1), step(2, { group: 'finish', waitsFor: [1] })].map((s) => ({
-      ...s,
-      done: false,
-    }));
+    const steps = [saved(1), saved(2, { group: 'finish', waitsFor: [1] })];
     const { activeGoal } = snap({
       goals: [goal({ steps, lastStepId: 5, sharedInfo: ['주말 오전'] })],
     });

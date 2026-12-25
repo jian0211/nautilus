@@ -8,6 +8,7 @@ const STATUS = {
   replaced: '다른 방향으로 바뀜',
   dropped: '접음',
 } as const;
+const OWNER = { me: '나', ai: 'AI' } as const;
 const GROUPS = { first: '먼저', next: '그다음', finish: '마무리' } as const;
 
 /** 값이 없는 줄은 뺀다. 여러 줄로 쓴 값이 목록을 깨지 않게 한 줄로 만든다. */
@@ -66,18 +67,40 @@ export function renderGoal(goal: Goal): string {
 }
 
 function renderStepTitle(step: Step): string {
-  const wait = step.waitsFor.length > 0 ? `, ${step.waitsFor.join('·')}번 다음` : '';
-  return `- [${step.done ? 'x' : ' '}] ${step.id}. ${step.title} (${step.minutes}분${wait})`;
+  const wait = step.waitsFor.length > 0 ? ` (${step.waitsFor.join('·')}번 다음)` : '';
+  return `- [${step.done ? 'x' : ' '}] ${step.id}. ${step.title}${wait}`;
 }
 
 function renderStepDetail(step: Step): string[] {
+  const { result } = step;
+  const state = step.done ? '끝남' : step.startedAt ? '하는 중' : '시작 전';
+  const receives = step.waitsFor.map((id) => `${id}번`).join(', ');
   return [
-    `**${step.id}번**`,
+    `**${step.id}번 · ${OWNER[step.owner]} · ${state}**`,
     ...line('왜 필요해요', step.why),
+    ...line('완료 목표', step.doneWhen),
     ...line('AI 먼저', step.aiFirst),
     ...line('내가 할 일', step.myPart),
-    ...line('끝', step.doneWhen),
+    ...line('받을 것', step.owner === 'ai' && receives ? `${receives}의 결과` : undefined),
+    ...line('만들 것', step.makes),
+    ...line('내가 확인할 것', step.checkFor),
+    ...line('시작', localTime(step.startedAt)),
+    ...line('멈춘 곳', step.stoppedAt),
+    ...line('끝', localTime(step.finishedAt)),
+    ...line('결과', result?.summary.join(' / ') ?? (step.done ? '결과 기록 없음' : undefined)),
+    ...line('어디에 있나', result?.where),
+    ...line('결과물', result?.file),
+    ...line('다음에 넘길 것', result?.handOff),
+    '',
   ];
+}
+
+/** 걸린 시간은 계산하지 않는다. 쉬었거나 다른 날 이어 했을 수 있다. */
+function localTime(iso?: string): string | undefined {
+  if (!iso) return undefined;
+  const at = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${at.getMonth() + 1}월 ${at.getDate()}일 ${pad(at.getHours())}:${pad(at.getMinutes())}`;
 }
 
 export function renderRetro(retro: Retro, goalTitle: string): string {

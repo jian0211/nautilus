@@ -6,6 +6,7 @@ import {
   type Goal,
   NoteError,
   type Retro,
+  type Step,
   type StepInput,
 } from '../../domain/notes.js';
 import { NotesStorage } from '../notes_storage.js';
@@ -16,7 +17,6 @@ export function step(id: number, extra: Partial<StepInput> = {}): StepInput {
   return {
     id,
     title: `옷장 ${id}번 칸 비우기`,
-    minutes: 30,
     group: 'first',
     waitsFor: [],
     doneWhen: '칸이 비어 있다',
@@ -24,9 +24,17 @@ export function step(id: number, extra: Partial<StepInput> = {}): StepInput {
   };
 }
 
+/** 저장된 태스크 */
+export const saved = (id: number, extra: Partial<Step> = {}): Step => ({
+  ...step(id),
+  owner: 'me',
+  done: false,
+  ...extra,
+});
+
 export function goal(extra: Partial<Goal> = {}): Goal {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: GOAL_ID,
     title: '1월 17일까지 옷장을 반으로 줄인다',
     status: 'active',

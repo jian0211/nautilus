@@ -7,7 +7,10 @@ import {
   pendingProposal,
 } from './improvements.js';
 import type { Direction, Goal, GoalResult, Retro, Step } from './notes.js';
-import { nextSteps } from './steps.js';
+import { nextSteps, withoutMinutes } from './steps.js';
+
+/** 저장해 둔 초안이 있으면 새 대화가 모르고 덮어쓰지 않게 알린다. */
+export type OpenStep = Omit<Step, 'minutes'> & { hasDraft: boolean };
 
 export type StageHint = 'find' | 'sharpen' | 'map' | 'work' | 'learn';
 
@@ -19,9 +22,10 @@ export interface VoyageSnapshot {
     card: Goal['card'];
     doneCount: number;
     totalCount: number;
-    nextSteps: Step[];
+    nextSteps: OpenStep[];
     /** 앞의 태스크를 기다리는 것. 다시 나눌 때 모르고 빠뜨리지 않게 함께 보여 준다. */
-    waitingSteps: Step[];
+    waitingSteps: OpenStep[];
+    doneSteps: Array<Pick<Step, 'id' | 'title' | 'owner' | 'result'>>;
     lastStepId: number;
     sharedInfo: string[];
     later: string[];
@@ -67,10 +71,16 @@ export interface VoyageNotes {
   improvements: ImprovementLog;
   aboutMe: AboutMe;
   aboutMeRequest?: AboutMeRequest;
+  /** 진행 중인 목표에서 결과물 파일이 있는 태스크의 번호 */
+  drafts?: readonly number[];
 }
 
 const newestFirst = <T>(items: readonly T[], key: (item: T) => string) =>
   [...items].sort((a, b) => key(b).localeCompare(key(a)));
+
+/** 진행 중인 목표. 둘 이상이면 가장 최근 것. */
+export const activeGoal = (goals: readonly Goal[]) =>
+  newestFirst(goals, (g) => g.id).find((g) => g.status === 'active');
 
 export function buildSnapshot(
   notes: VoyageNotes,
@@ -79,13 +89,17 @@ export function buildSnapshot(
 ): VoyageSnapshot {
   const { goals, retros, improvements } = notes;
   const goalsByDate = newestFirst(goals, (g) => g.id);
-  const active = goalsByDate.find((g) => g.status === 'active');
+  const active = activeGoal(goals);
   const direction = newestFirst(notes.directions, (d) => d.id).find((d) => d.status === 'active');
   const lastClosed = newestFirst(
     goals.filter((g) => g.closedAt && g.status !== 'active'),
     (g) => g.closedAt ?? '',
   )[0];
   const pending = pendingProposal(improvements);
+  const open = (step: Step): OpenStep => ({
+    ...withoutMinutes(step),
+    hasDraft: notes.drafts?.includes(step.id) ?? false,
+  });
 
   return {
     today,
@@ -95,8 +109,11 @@ export function buildSnapshot(
       card: active.card,
       doneCount: active.steps.filter((s) => s.done).length,
       totalCount: active.steps.length,
-      nextSteps: nextSteps(active),
-      waitingSteps: active.steps.filter((s) => !s.done && !nextSteps(active).includes(s)),
+      nextSteps: nextSteps(active).map(open),
+      waitingSteps: active.steps.filter((s) => !s.done && !nextSteps(active).includes(s)).map(open),
+      doneSteps: active.steps
+        .filter((s) => s.done)
+        .map(({ id, title, owner, result }) => ({ id, title, owner, result })),
       lastStepId: active.lastStepId,
       sharedInfo: active.sharedInfo,
       later: active.later,

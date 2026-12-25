@@ -51,6 +51,7 @@
   * [`05-cross-ai-pr-review.md`](./specs/05-cross-ai-pr-review.md) — 05단계 자동 AI PR 리뷰 (초기 스냅샷)
   * [`06-learning-and-feedback-loop.md`](./specs/06-learning-and-feedback-loop.md) — 06단계 학습·문서 정원사·메타 평가 (초기 스냅샷)
   * [`07-wayfinder.md`](./specs/07-wayfinder.md) — 제품 모듈 `wayfinder` (방향 → 목표 → 실행 → 회고 길잡이) 승인 스냅샷
+  * [`08-wayfinder-task-rooms.md`](./specs/08-wayfinder-task-rooms.md) — `wayfinder` 태스크 양식과 태스크 방, 승인 스냅샷
 * **아키텍처 결정 기록 (`docs/adr/`)**
   * [`0001-safety-net-biome-and-githooks.md`](./adr/0001-safety-net-biome-and-githooks.md) — Biome + `.githooks` + 단일 `ci-gate` 선택
   * [`0002-github-issues-as-task-ssot.md`](./adr/0002-github-issues-as-task-ssot.md) — GitHub Issues/Projects v2 태스크 SSOT 결정
@@ -60,6 +61,7 @@
   * [`0006-agy-headless-web.md`](./adr/0006-agy-headless-web.md) — `agy` 헤드리스와 로컬 웹을 쓰는 결정
   * [`0007-local-headless-v01-decisions.md`](./adr/0007-local-headless-v01-decisions.md) — 로컬 웹 v0.1의 세부 결정
   * [`0008-wayfinder-on-agy.md`](./adr/0008-wayfinder-on-agy.md) — `goal_explorer`를 `agy` 기반 `wayfinder`로 대체하는 결정
+  * [`0009-task-rooms-as-separate-conversations.md`](./adr/0009-task-rooms-as-separate-conversations.md) — 태스크를 별도 대화방에서 하고 저장된 결과로 잇는 결정
 
 ### B. 프로덕트 (Nautilus)
 
