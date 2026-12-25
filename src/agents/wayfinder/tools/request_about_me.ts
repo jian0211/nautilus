@@ -10,6 +10,9 @@ const parameters = z.object({
   proposalId: z.string().optional().describe('about-me 제안을 승인받아 저장할 때 그 제안의 id'),
 });
 
+/** 숫자가 이어지면 저장할 때 카드번호로 오인될 수 있어 글자로 바꾼다. */
+const requestId = () => randomUUID().replace(/\d/g, (digit) => 'ghijklmnop'.charAt(Number(digit)));
+
 export function executeRequestAboutMe(input: unknown, storage = defaultStorage()) {
   return respond(async () => {
     const parsed = aboutMeInputSchema.parse(input);
@@ -24,7 +27,7 @@ export function executeRequestAboutMe(input: unknown, storage = defaultStorage()
     }
     await storage.saveAboutMeRequest({
       schemaVersion: 1,
-      id: randomUUID(),
+      id: requestId(),
       requestedOn: localDate(new Date()),
       ...parsed,
     });
