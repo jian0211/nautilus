@@ -85,7 +85,7 @@ describe('입력 검사', () => {
 
   it('바꿀 것이 없거나 앞뒤가 안 맞는 수정은 거절한다', () => {
     assert.equal(goalUpdateSchema.safeParse({ goalId: GOAL_ID }).success, false);
-    const both = { goalId: GOAL_ID, completeStepId: 1, reopenStepId: 1 };
+    const both = { goalId: GOAL_ID, startStepId: 1, reopenStepId: 1 };
     assert.equal(goalUpdateSchema.safeParse(both).success, false);
   });
 

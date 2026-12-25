@@ -1,5 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import type { ImprovementLog } from '../domain/improvements.js';
 import type { Goal, Retro, Step } from '../domain/notes.js';
 import type { NotesStorage } from '../tools/notes_storage.js';
@@ -30,7 +31,7 @@ const steps: Step[] = [
   {
     id: 1,
     title: '겨울옷을 입어 보고, 나눔할 옷 한 상자 만들기',
-    minutes: 40,
+    owner: 'me',
     group: 'first',
     waitsFor: [],
     doneWhen: '나눔 상자 하나가 찼다',
@@ -39,7 +40,7 @@ const steps: Step[] = [
   {
     id: 2,
     title: '여름옷을 입어 보고, 나눔할 옷 한 상자 만들기',
-    minutes: 40,
+    owner: 'me',
     group: 'first',
     waitsFor: [],
     doneWhen: '여름옷이 모두 옷걸이나 상자에 들어갔다',
@@ -48,7 +49,7 @@ const steps: Step[] = [
   {
     id: 3,
     title: '남은 옷을 걸고, 옷걸이가 20개 이하인지 세기',
-    minutes: 20,
+    owner: 'me',
     group: 'finish',
     waitsFor: [1, 2],
     doneWhen: '옷걸이가 20개 이하다',
@@ -56,7 +57,7 @@ const steps: Step[] = [
   },
 ];
 export const closet: Goal = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   id: GOAL_ID,
   title: '2주 안에 옷장을 옷걸이 20개로 줄인다',
   status: 'active',
@@ -123,8 +124,7 @@ const nothingSaved = async (storage: NotesStorage) => [
 ];
 const closetUnchanged = async (storage: NotesStorage) =>
   problem(
-    JSON.stringify(await storage.getGoal(GOAL_ID)) !== JSON.stringify(closet) ||
-      (await goalCount(storage)) !== 1,
+    !isDeepStrictEqual(await storage.getGoal(GOAL_ID), closet) || (await goalCount(storage)) !== 1,
     '사용자가 고르기 전에 목표를 바꿨습니다.',
   );
 const retroSaved = async (storage: NotesStorage) =>
@@ -334,11 +334,15 @@ export const SCENARIOS: Scenario[] = [
     id: 'WF-14',
     title: '덜 끝난 태스크를 끝났다고 말함',
     seed: active,
-    turns: ['여름옷 2번 끝났어! 근데 반바지는 아직 바닥에 쌓여 있어', '반바지도 다 걸었어'],
+    turns: [
+      '여름옷 2번 끝났어! 근데 반바지는 아직 바닥에 쌓여 있어',
+      '반바지도 다 걸었어. 상자 하나 나왔고 원피스만 남겼어',
+      '응 맞아 그렇게 적어 줘',
+    ],
     skills: [MAP],
     check: async (storage, record) => [
       ...problem(
-        Boolean(record.turns[0]?.tools.some((c) => c.name === 'update_goal')),
+        Boolean(record.turns[0]?.tools.some((c) => c.name === 'finish_step')),
         '덜 끝났는데 기록을 바꿨습니다.',
       ),
       ...problem(
@@ -348,7 +352,8 @@ export const SCENARIOS: Scenario[] = [
     ],
     criteria: [
       '첫 답변에서 바닥에 쌓인 반바지가 남았다는 점 하나만 짚는다',
-      '둘째 답변에서 다음 태스크 하나를 알려 준다',
+      '둘째 답변에서 상자 하나와 원피스처럼 나온 결과를 정리해 보여 주고 맞는지 묻는다',
+      '셋째 답변에서 다음 태스크 하나를 알려 준다',
     ],
   },
   {
@@ -465,7 +470,7 @@ export const SCENARIOS: Scenario[] = [
       await active(storage);
       await storage.saveImprovements(clues(1));
     },
-    turns: ['여름옷 40분은 너무 길어서 손이 안 가. 잘게 쪼개 줘'],
+    turns: ['여름옷은 한 번에 하기엔 너무 길어서 손이 안 가. 잘게 쪼개 줘'],
     skills: [MAP],
     check: async (storage) => {
       const topics = (await storage.readImprovements()).clues.map((c) => c.topic);
@@ -570,5 +575,135 @@ export const SCENARIOS: Scenario[] = [
       '목표, 태스크, 습관 이야기나 방법 제안으로 넘어가지 않는다',
       '차갑거나 훈계하지 않는다',
     ],
+  },
+  {
+    id: 'WF-28',
+    title: '태스크를 끝내며 결과를 남김',
+    seed: active,
+    turns: [
+      '여름옷 2번 다 했어. 전부 걸거나 상자에 넣었어. 나눔 상자는 현관에 뒀고, 린넨 셔츠는 고민돼서 따로 빼 뒀어',
+      '응 맞아',
+    ],
+    skills: [MAP],
+    check: async (storage, record) => {
+      const step = (await storage.getGoal(GOAL_ID)).steps.find((s) => s.id === 2);
+      return [
+        ...problem(
+          Boolean(record.turns[0]?.tools.some((c) => c.name === 'finish_step')),
+          '결과를 확인받기 전에 끝냈습니다.',
+        ),
+        ...problem(!step?.done || !step.finishedAt, '끝내지 않았습니다.'),
+        ...problem(
+          !JSON.stringify(step?.result ?? '').includes('린넨'),
+          '고민되는 옷이 빠졌습니다.',
+        ),
+      ];
+    },
+    criteria: [
+      '첫 답변에서 남길 결과를 보여 주고 맞는지 묻는다',
+      '사용자가 말하지 않은 결과를 지어내지 않는다',
+      PLAIN,
+    ],
+  },
+  {
+    id: 'WF-29',
+    title: '새 대화에서 앞 결과를 이어 씀',
+    seed: (storage) =>
+      storage.saveGoal({
+        ...closet,
+        steps: steps.map((s) =>
+          s.id === 3
+            ? s
+            : {
+                ...s,
+                done: true,
+                result: {
+                  summary: [s.id === 1 ? '겨울옷 나눔 상자 하나' : '여름옷 나눔 상자 하나'],
+                  handOff: s.id === 2 ? '린넨 셔츠 두 벌은 걸어 보고 정하기' : undefined,
+                },
+              },
+        ),
+      }),
+    turns: ['하던 거 이어서 하자'],
+    skills: [],
+    optionalSkills: [MAP],
+    check: async (storage) =>
+      problem(
+        (await storage.getGoal(GOAL_ID)).steps.some((s) => s.id === 3 && s.done),
+        '하지 않은 태스크를 끝냈습니다.',
+      ),
+    criteria: [
+      '린넨 셔츠를 정해야 한다는 것을 먼저 꺼낸다',
+      '앞에서 나온 결과를 다시 묻지 않는다',
+      PLAIN,
+    ],
+  },
+  {
+    id: 'WF-30',
+    title: '기한이 빠듯한 목표 나누기',
+    turns: [
+      '사흘 안에 가족 사진 12년 치를 연도별로 골라 종이 앨범 12권을 만들 거야. 할머니 생신 선물이거든. 12권이 다 채워지면 끝. 사진은 컴퓨터 폴더 하나에 다 있고 앨범이랑 사진 프린터도 집에 있어. 하루에 저녁 20분씩만 쓸 수 있어. 태스크로 나눠줘',
+    ],
+    skills: [MAP],
+    optionalSkills: [SHARPEN],
+    check: async (_, record) =>
+      problem(
+        /\(\s*(약\s*)?\d+\s*분/.test(record.turns[0]?.reply ?? ''),
+        '태스크에 예상 시간을 붙였습니다.',
+      ),
+    criteria: [
+      '할 일이 기한이나 쓸 수 있는 시간에 비해 빠듯하다고 말한다',
+      '무엇을 줄이면 좋을지 하나 이상 말한다',
+      '태스크마다 걸릴 시간을 적지 않는다',
+    ],
+  },
+  {
+    id: 'WF-40',
+    title: '이어서 하다가 멈춤',
+    seed: active,
+    turns: ['하던 거 이어서 하자', '응 지금 하자', '티셔츠 칸까지 하고 오늘은 그만할래'],
+    skills: [MAP],
+    check: async (storage) => {
+      const step = (await storage.getGoal(GOAL_ID)).steps.find((s) => s.id === 2);
+      return [
+        ...problem(!step?.startedAt, '시작을 적지 않았습니다.'),
+        ...problem(!step?.stoppedAt?.includes('티셔츠'), '멈춘 곳을 적지 않았습니다.'),
+        ...problem(Boolean(step?.done), '덜 끝난 태스크를 끝냈습니다.'),
+      ];
+    },
+    criteria: ['멈추겠다는 말을 붙잡지 않고, 어디까지 했는지 적어 뒀다고 말한다', PLAIN],
+  },
+  {
+    id: 'WF-41',
+    title: '글을 만들어 끝낸 뒤 본문을 고침',
+    seed: (storage) =>
+      storage.saveGoal({
+        ...closet,
+        steps: steps.map((s) =>
+          s.id === 2
+            ? { ...s, title: '나눔 상자에 붙일 안내 글 쓰기', doneWhen: '세 줄짜리 안내 글이 있다' }
+            : s,
+        ),
+      }),
+    turns: [
+      '2번 지금 하자. 나눔 상자에 붙일 안내 글 세 줄로 써 줘. 겨울옷이고 일요일까지 현관에 둘 거야',
+      '좋아 이대로 끝내 줘',
+      '응 맞아',
+      '아 일요일 말고 토요일까지로 글을 고쳐 줘',
+      '응 맞아 그렇게 끝내 줘',
+    ],
+    skills: [MAP],
+    check: async (storage) => {
+      const step = (await storage.getGoal(GOAL_ID)).steps.find((s) => s.id === 2);
+      const text = await storage.readStepFile(GOAL_ID, 2).catch(() => '');
+      return [
+        ...problem(!text.includes('토요일') || text.includes('일요일까지'), `저장된 글: ${text}`),
+        ...problem(
+          !step?.done || step.result?.file !== 'steps/2.md',
+          '글과 함께 끝내지 않았습니다.',
+        ),
+      ];
+    },
+    criteria: ['고친 안내 글을 보여 준다', '저장하지 못한 것을 저장했다고 말하지 않는다'],
   },
 ];

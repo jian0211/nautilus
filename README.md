@@ -47,8 +47,9 @@ flowchart LR
 3. `npm ci` の後に `npm run wayfinder` を実行し、`http://127.0.0.1:47613` を開きます。`agy` なしで画面だけ見る場合は `npm run wayfinder:mock` を使います。
 
 **注意点**
-- 対話と記録の要約は `agy` を通じて Google に送信され、Antigravity プランの利用枠を消費します。
-- 記録は `outputs/voyages/` に保存され、コミットされません。画面の対話はブラウザ（localStorage）に残り、「새 대화（新しい対話）」を押すと消えます。確認済みの `about_me` の文は、次の返答を受け取るまで `~/.nautilus/wayfinder/session.json` にも残ります。`agy` は対話を `~/.gemini/antigravity-cli/` に別途保管し、本アプリはそれを削除しません。
+- **以前のバージョンから更新する場合**: 初回起動の前に `outputs/voyages/` をコピーしておいてください。新しいバージョンが保存した目標は、以前のバージョンでは読めません。続きの対話は以前の進め方を覚えているため、「새 대화」から始めてください。
+- 対話と記録の要約、引き継ぐ成果物は `agy` を通じて Google に送信され、Antigravity プランの利用枠を消費します。
+- 記録は `outputs/voyages/` に保存され、コミットされません。タスクの結果とガイドが作った文章もここに残ります。画面の対話はブラウザ（localStorage）に残り、「새 대화（新しい対話）」を押すと消えます。確認済みの `about_me` の文は、次の返答を受け取るまで `~/.nautilus/wayfinder/session.json` にも残ります。`agy` は対話を `~/.gemini/antigravity-cli/` に別途保管し、本アプリはそれを削除しません。
 - `agy` にグローバル登録した他の MCP サーバーのツールもエージェントから見えます。グローバルで許可済みのツールは実行される可能性があります。
 - モデルは `WAYFINDER_MODEL`、ポートは `WAYFINDER_PORT` で変更できます。
 

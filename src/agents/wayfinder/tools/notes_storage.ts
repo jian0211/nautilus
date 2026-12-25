@@ -26,7 +26,9 @@ import { renderDirection, renderGoal, renderRetro } from '../domain/notes_render
 const IMPROVEMENTS = 'improvements.json';
 const ABOUT_ME = 'about_me.json';
 const ABOUT_ME_REQUEST = 'about_me_request.json';
-const MARKDOWN_PATH = /^(?:directions\/[a-z0-9-]+|goals\/[a-z0-9-]+\/(?:goal|retro))\.md$/;
+const MARKDOWN_PATH =
+  /^(?:directions\/[a-z0-9-]+|goals\/[a-z0-9-]+\/(?:goal|retro|steps\/[1-9]\d*))\.md$/;
+const stepFile = (goalId: string, stepId: number) => `goals/${goalId}/steps/${stepId}.md`;
 
 export type NoteKind = 'direction' | 'goal' | 'retro' | 'improvements' | 'about-me';
 export interface ReadIssue {
@@ -54,6 +56,12 @@ export function hasCardNumber(content: string): boolean {
     }, 0);
     return sum % 10 === 0;
   });
+}
+
+function refuseCardNumber(content: string): void {
+  if (hasCardNumber(content)) {
+    throw new NoteError('INVALID_INPUT', '카드번호로 보이는 숫자가 있어 저장하지 않았습니다.');
+  }
 }
 
 /** 성장 기록의 유일한 파일 창구. JSON이 원본이고 Markdown은 읽기용이다. */
@@ -133,13 +141,40 @@ export class NotesStorage {
     await fs.rm(await this.safePath(ABOUT_ME_REQUEST), { force: true });
   }
 
+  /** 결과물이 있는 태스크의 번호 */
+  async listStepFiles(goalId: string): Promise<number[]> {
+    const names = await this.list(`goals/${goalId}/steps`, (entry) => entry.isFile());
+    return names
+      .flatMap((name) => /^([1-9]\d*)\.md$/.exec(name)?.[1] ?? [])
+      .map(Number)
+      .sort((a, b) => a - b);
+  }
+
+  readStepFile(goalId: string, stepId: number): Promise<string> {
+    return this.readMarkdown(stepFile(goalId, stepId));
+  }
+
+  /** 저장한 위치를 목표 폴더 기준으로 돌려준다. */
+  async saveStepFile(goalId: string, stepId: number, markdown: string): Promise<string> {
+    refuseCardNumber(markdown);
+    await this.write(stepFile(goalId, stepId), `${markdown}\n`);
+    return `steps/${stepId}.md`;
+  }
+
   /** 화면에서 읽을 수 있는 기록. 최근 것부터. */
   async listMarkdown(): Promise<string[]> {
     const directions = (await this.list('directions')).map((n) => `directions/${n}`);
-    const goals = (await this.listGoalIds()).flatMap((id) => [
-      `goals/${id}/goal.md`,
-      `goals/${id}/retro.md`,
-    ]);
+    const goals = (
+      await Promise.all(
+        (
+          await this.listGoalIds()
+        ).map(async (id) => {
+          const files = await this.listStepFiles(id).catch(() => []);
+          const steps = files.reverse().map((n) => stepFile(id, n));
+          return [...steps, `goals/${id}/goal.md`, `goals/${id}/retro.md`];
+        }),
+      )
+    ).flat();
     const found = await Promise.all(
       [...goals.reverse(), ...directions.reverse()].map(async (file) =>
         MARKDOWN_PATH.test(file) && (await this.exists(file)) ? [file] : [],
@@ -231,9 +266,7 @@ export class NotesStorage {
 
   private async writeJson(relative: string, value: object): Promise<void> {
     const content = `${JSON.stringify(value, null, 2)}\n`;
-    if (hasCardNumber(content)) {
-      throw new NoteError('INVALID_INPUT', '카드번호로 보이는 숫자가 있어 저장하지 않았습니다.');
-    }
+    refuseCardNumber(content);
     await this.write(relative, content);
   }
 

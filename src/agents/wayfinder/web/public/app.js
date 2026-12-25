@@ -356,6 +356,8 @@ approval.addEventListener('click', async (event) => {
 
 function recordLabel({ path, title }) {
   if (path.startsWith('directions/')) return `방향 · ${title}`;
+  const step = /\/steps\/(\d+)\.md$/.exec(path);
+  if (step) return `${step[1]}번 결과물 · ${title.slice(0, 40) || '제목 없음'}`;
   // 회고의 제목은 이미 "회고: "로 시작한다.
   return path.endsWith('/goal.md') ? `목표 · ${title}` : title.replace(/^회고: /, '회고 · ');
 }

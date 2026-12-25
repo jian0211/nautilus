@@ -11,6 +11,7 @@ import {
   GOAL_ID,
   hasCode,
   retro,
+  saved,
   withStorage,
 } from './test_helpers.js';
 
@@ -118,6 +119,40 @@ describe('화면에서 읽는 기록', () => {
         'about_me.json',
         `goals/${GOAL_ID}/goal.json`,
       ]) {
+        await assert.rejects(storage.readMarkdown(bad), hasCode('NOT_FOUND'), bad);
+      }
+    }));
+
+  it('1판 목표를 내용 그대로 읽고, 저장할 때만 2판으로 바꾼다', () =>
+    withStorage(async (storage, root) => {
+      const { owner: _, ...step } = saved(1, { done: true, minutes: 40 });
+      const old = { ...goal({ lastStepId: 1 }), schemaVersion: 1, steps: [step] };
+      const file = path.join(root, 'goals', GOAL_ID, 'goal.json');
+      await fs.mkdir(path.dirname(file), { recursive: true });
+      await fs.writeFile(file, JSON.stringify(old));
+      const read = await storage.getGoal(GOAL_ID);
+      assert.deepEqual(read, { ...old, schemaVersion: 2, steps: [{ ...step, owner: 'me' }] });
+      assert.equal(await fs.readFile(file, 'utf-8'), JSON.stringify(old));
+      await storage.saveGoal(read);
+      assert.deepEqual(JSON.parse(await fs.readFile(file, 'utf-8')), read);
+    }));
+
+  it('태스크의 결과물을 목록에 넣고, 심볼릭 링크는 읽지도 쓰지도 않는다', () =>
+    withStorage(async (storage, root) => {
+      await storage.saveGoal(goal());
+      for (const n of [10, 2]) await storage.saveStepFile(GOAL_ID, n, `# ${n}번`);
+      const steps = `goals/${GOAL_ID}/steps`;
+      assert.deepEqual(await storage.listMarkdown(), [
+        `goals/${GOAL_ID}/goal.md`,
+        `${steps}/2.md`,
+        `${steps}/10.md`,
+      ]);
+      await fs.writeFile(path.join(root, 'outside.md'), '밖');
+      await fs.symlink(path.join(root, 'outside.md'), path.join(root, steps, '3.md'));
+      assert.deepEqual(await storage.listStepFiles(GOAL_ID), [2, 10]);
+      await assert.rejects(storage.readStepFile(GOAL_ID, 3), hasCode('NOT_FOUND'));
+      await assert.rejects(storage.saveStepFile(GOAL_ID, 3, 'x'), hasCode('STORAGE_ERROR'));
+      for (const bad of [`${steps}/0.md`, `${steps}/a.md`, `${steps}/../../x.md`]) {
         await assert.rejects(storage.readMarkdown(bad), hasCode('NOT_FOUND'), bad);
       }
     }));

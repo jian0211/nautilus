@@ -7,6 +7,11 @@ export type NoteErrorCode =
   | 'ACTIVE_DIRECTION_EXISTS'
   | 'ACTIVE_GOAL_EXISTS'
   | 'DONE_STEP_CHANGED'
+  | 'STARTED_STEP_CHANGED'
+  | 'STARTED_STEP_MISSING'
+  | 'STEP_DONE'
+  | 'STEP_WAITING'
+  | 'NO_FILE'
   | 'INVALID_ORDER'
   | 'ALREADY_EXISTS'
   | 'NOT_ELIGIBLE'
@@ -91,26 +96,48 @@ const cardSchema = z.object({
   biggerGoal: text.optional(),
 });
 
-export const stepInputSchema = z.object({
+const stepPlan = {
   id: stepId,
   title: text,
-  minutes: z.number().int().min(1).max(60),
   group: z.enum(['first', 'next', 'finish']),
   waitsFor: z.array(stepId),
   doneWhen: text,
   why: text.optional(),
   aiFirst: text.optional(),
   myPart: text.optional(),
-});
+};
+export const stepInputSchema = z.object(stepPlan);
 export type StepInput = z.infer<typeof stepInputSchema>;
-export const stepSchema = stepInputSchema.extend({ done: z.boolean() });
+
+const resultContent = {
+  summary: z.array(shortText).min(1).max(3),
+  where: shortText.optional(),
+  handOff: shortText.optional(),
+};
+export const stepSchema = z.object({
+  ...stepPlan,
+  /** 1판의 태스크는 모두 사용자가 하는 일이었다. */
+  owner: z.enum(['me', 'ai']).default('me'),
+  makes: text.optional(),
+  checkFor: text.optional(),
+  runsIn: z.enum(['here', 'elsewhere']).optional(),
+  /** 1판에만 있던 예상 시간. 새로 쓰지 않고 보여 주지도 않는다. */
+  minutes: z.number().int().optional(),
+  startedAt: z.iso.datetime().optional(),
+  stoppedAt: shortText.optional(),
+  done: z.boolean(),
+  finishedAt: z.iso.datetime().optional(),
+  /** 1판에서 끝난 태스크에는 없다. */
+  result: z.object({ ...resultContent, file: z.string().optional() }).optional(),
+});
 export type Step = z.infer<typeof stepSchema>;
 
 export const resultSchema = z.enum(['done', 'partial', 'stopped']);
 export type GoalResult = z.infer<typeof resultSchema>;
 
 export const goalSchema = z.object({
-  schemaVersion: z.literal(1),
+  /** 옛 코드가 모르는 칸을 버린 채 덮어쓰지 못하게 2판으로 쓴다. 1판은 읽으면서 올린다. */
+  schemaVersion: z.union([z.literal(1), z.literal(2)]).transform(() => 2 as const),
   id: goalIdSchema,
   title: text,
   status: z.enum(['active', 'done', 'partial', 'stopped']),
@@ -139,22 +166,36 @@ export const stepsInputSchema = z.object({
   sharedInfo: z.array(text),
   steps: z.array(stepInputSchema).min(1),
   later: z.array(text),
+  dropStepIds: z.array(stepId).optional(),
 });
 export type StepsInput = z.infer<typeof stepsInputSchema>;
 
+/** 모르는 칸을 조용히 버리면, 옛 스킬을 기억하는 대화가 끝내지 못한 것을 끝냈다고 말할 수 있다. */
 export const goalUpdateSchema = z
-  .object({
+  .strictObject({
     goalId: goalIdSchema,
-    completeStepId: stepId.optional(),
+    startStepId: stepId.optional(),
+    stoppedAt: z.strictObject({ stepId, text: shortText }).optional(),
     reopenStepId: stepId.optional(),
     addLater: text.optional(),
+    completeStepId: z.never({ error: '태스크는 finish_step으로 끝냅니다.' }).optional(),
   })
-  .refine((v) => v.completeStepId || v.reopenStepId || v.addLater, '바꿀 내용이 없습니다.')
   .refine(
-    (v) => !v.completeStepId || v.completeStepId !== v.reopenStepId,
-    '같은 태스크를 완료하면서 취소할 수 없습니다.',
+    (v) => v.startStepId || v.stoppedAt || v.reopenStepId || v.addLater,
+    '바꿀 내용이 없습니다.',
+  )
+  .refine(
+    (v) => [v.startStepId, v.stoppedAt, v.reopenStepId].filter(Boolean).length <= 1,
+    '시작, 멈춘 곳, 완료 취소는 한 번에 하나만 할 수 있습니다.',
   );
 export type GoalUpdate = z.infer<typeof goalUpdateSchema>;
+
+export const finishInputSchema = z.object({ goalId: goalIdSchema, stepId, ...resultContent });
+export type FinishInput = z.infer<typeof finishInputSchema>;
+export const stepRefSchema = z.object({ goalId: goalIdSchema, stepId });
+export const stepFileInputSchema = stepRefSchema.extend({
+  markdown: z.string().trim().min(1).max(10_000),
+});
 
 const guessed = z.object({ text, guess: z.boolean() });
 const retroContent = {
@@ -223,7 +264,7 @@ export function saveGoalCard(
   let id = `${today}-${slug}`;
   for (let n = 2; takenIds.has(id); n += 1) id = `${today}-${slug}-${n}`;
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     id,
     title,
     status: 'active',

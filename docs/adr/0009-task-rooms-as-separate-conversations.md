@@ -1,6 +1,6 @@
 # ADR-0009: 태스크를 별도의 대화방에서 하고 저장된 결과로 잇기
 
-- **Status**: `proposed`
+- **Status**: `accepted`
 - **Domain**: `product`
 - **Date**: `2026-12-25`
 - **Deciders**: `Tech Lead (Human)`

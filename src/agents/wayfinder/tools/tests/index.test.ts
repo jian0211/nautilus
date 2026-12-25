@@ -8,7 +8,7 @@ const PROMPTS = 'src/agents/wayfinder';
 
 describe('도구 목록', () => {
   it('모든 입력 모양이 object이다', () => {
-    assert.equal(wayfinderTools.length, 12);
+    assert.equal(wayfinderTools.length, 15);
     for (const { name, parameters } of wayfinderTools) {
       const schema = z.toJSONSchema(parameters, { io: 'input' });
       assert.equal(schema.type, 'object', name);

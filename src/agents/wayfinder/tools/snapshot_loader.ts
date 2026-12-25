@@ -1,7 +1,7 @@
 import { markReplaced } from '../domain/directions.js';
 import { EMPTY_LOG } from '../domain/improvements.js';
 import { closeGoal, type Direction, type Goal, localDate, type Retro } from '../domain/notes.js';
-import { buildSnapshot, type VoyageSnapshot } from '../domain/voyage_snapshot.js';
+import { activeGoal, buildSnapshot, type VoyageSnapshot } from '../domain/voyage_snapshot.js';
 import type { NotesStorage } from './notes_storage.js';
 
 /** 기록을 모두 읽고, 두 파일을 쓰다 멈춘 흔적을 맞춘 뒤 요약한다. */
@@ -24,9 +24,14 @@ export async function loadSnapshot(
   const retros = await orElse(storage.readRetros(), 'goals', nothing);
   errors.push(...[...directions.issues, ...goals.issues, ...retros.issues].map((i) => i.path));
 
+  const closedGoals = await finishClosing(goals.items, retros.items, storage, now, errors);
+  // 요약과 같은 목표를 골라야 초안의 번호가 맞는다.
+  const active = activeGoal(closedGoals);
   const notes = {
     directions: await finishReplacing(directions.items, storage, errors),
-    goals: await finishClosing(goals.items, retros.items, storage, now, errors),
+    goals: closedGoals,
+    drafts:
+      active && (await orElse(storage.listStepFiles(active.id), `goals/${active.id}/steps`, [])),
     retros: retros.items,
     improvements: await orElse(storage.readImprovements(), 'improvements.json', EMPTY_LOG),
     aboutMe: await orElse(storage.readAboutMe(), 'about_me.json', { schemaVersion: 1, facts: [] }),
