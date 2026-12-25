@@ -47,6 +47,37 @@ describe('save_steps', () => {
       );
     }));
 
+  it('AI 태스크를 저장하고, 누가 하는지와 맞지 않는 칸을 거절한다', () =>
+    withStorage(async (storage) => {
+      await storage.saveGoal(goal());
+      const ai = {
+        owner: 'ai' as const,
+        makes: '세 줄 글 1개',
+        checkFor: '주소가 없는지',
+        runsIn: 'here' as const,
+      };
+      const save = (first: object) =>
+        executeSaveSteps({ ...input, steps: [first, input.steps[1]] }, storage);
+      const { owner: _, ...unknown } = step(1);
+      for (const bad of [
+        unknown,
+        step(1, { ...ai, checkFor: undefined }),
+        step(1, { ...ai, runsIn: undefined }),
+        step(1, { ...ai, myPart: '읽기' }),
+        step(1, { ...ai, owner: 'me' }),
+      ]) {
+        assert.equal(codeOf(await save(bad)), 'INVALID_INPUT');
+      }
+      const result = await save(step(1, ai));
+      assert.ok(result.status === 'saved');
+      assert.match(
+        result.show,
+        /^1\. \*\*AI\*\* · .*\n {3}- 내가 확인할 것: 주소가 없는지\n2\. \*\*나\*\* · .* \(1번 다음\)$/,
+      );
+      const [first] = (await storage.getGoal(GOAL_ID)).steps;
+      assert.deepEqual([first?.owner, first?.makes, first?.runsIn], ['ai', '세 줄 글 1개', 'here']);
+    }));
+
   it('초안이 있는 태스크를 말없이 빼지 않는다', () =>
     withStorage(async (storage) => {
       await storage.saveGoal(goal());

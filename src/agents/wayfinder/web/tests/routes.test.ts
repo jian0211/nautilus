@@ -140,7 +140,7 @@ describe('웹 서버', () => {
 
   it('잘못된 입력을 거절한다', () =>
     withServer(async (send) => {
-      for (const body of [{ message: '  ' }, { message: 'x'.repeat(4001) }, {}, '{']) {
+      for (const body of [{ message: '  ' }, { message: 'x'.repeat(10_001) }, {}, '{']) {
         assert.equal((await send('POST', '/api/chat', body)).status, 400);
       }
       assert.equal((await send('POST', '/api/chat', { message: 'x'.repeat(70_000) })).status, 413);

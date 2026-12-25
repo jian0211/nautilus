@@ -8,7 +8,12 @@ const parameters = z.object({
   goalId: z.string(),
   stepId: z.number().int(),
   summary: z.array(z.string()).describe('무엇이 정해졌거나 만들어졌는지 1~3줄'),
-  where: z.string().optional().describe('다른 곳에 있는 결과물의 파일 이름이나 링크'),
+  where: z
+    .string()
+    .optional()
+    .describe(
+      '이 앱 밖에 있는 결과물의 파일 이름이나 링크. save_step_file로 저장한 것은 적지 않음',
+    ),
   handOff: z.string().optional().describe('다음 태스크가 알아야 할 것'),
 });
 

@@ -46,8 +46,11 @@ function rich(text) {
   return parseMessage(text).map((block) => {
     if (block.type === 'list') {
       const list = make(block.ordered ? 'ol' : 'ul');
-      if (block.ordered) list.start = block.start;
-      list.append(...block.items.map((item) => make('li', {}, ...inline(item))));
+      list.append(
+        ...block.items.map((item, i) =>
+          make('li', block.ordered ? { value: block.numbers[i] } : {}, ...inline(item)),
+        ),
+      );
       return list;
     }
     const tag = { heading: 'h3', quote: 'blockquote', paragraph: 'p' }[block.type];
@@ -59,8 +62,15 @@ function draw(item) {
   if (item.kind === 'user')
     return make('div', { className: 'message user', textContent: item.text });
   if (item.kind === 'notice') return make('p', { className: 'notice', textContent: item.text });
-  if (item.kind === 'answer')
-    return make('div', { className: 'message answer' }, ...rich(item.text));
+  if (item.kind === 'answer') {
+    const answer = make('div', { className: 'message answer' }, ...rich(item.text));
+    if (item.file) {
+      const open = make('button', { type: 'button', textContent: '결과물 보기' });
+      open.addEventListener('click', () => openRecords(item.file));
+      answer.append(open);
+    }
+    return answer;
+  }
   const box = make(
     'div',
     { className: 'message error' },
@@ -186,7 +196,7 @@ async function sendMessage(text) {
         finishTurn(
           turnId,
           event.type === 'done'
-            ? { kind: 'answer', text: event.text }
+            ? { kind: 'answer', text: event.text, file: event.file }
             : { kind: 'error', error: event.error },
         );
       }
@@ -265,7 +275,7 @@ async function sync() {
   }
   const { lastTurn } = state;
   if (lastTurn?.status === 'done')
-    finishTurn(lastTurn.turnId, { kind: 'answer', text: lastTurn.text });
+    finishTurn(lastTurn.turnId, { kind: 'answer', text: lastTurn.text, file: lastTurn.file });
   if (lastTurn?.status === 'failed')
     finishTurn(lastTurn.turnId, { kind: 'error', error: lastTurn.error });
   showApproval(state.approval);
@@ -374,7 +384,8 @@ async function showRecord(path, button) {
   }
   $('record-view').scrollTop = 0;
 }
-$('open-records').addEventListener('click', async () => {
+/** 고른 기록이 없으면 맨 위의 것을 보여 준다. */
+async function openRecords(path) {
   records.showModal();
   $('record-list').replaceChildren();
   $('record-view').replaceChildren(make('p', { textContent: '불러오고 있어요.' }));
@@ -386,12 +397,16 @@ $('open-records').addEventListener('click', async () => {
       return button;
     });
     $('record-list').replaceChildren(...buttons);
-    if (files.length > 0) await showRecord(files[0].path, buttons[0]);
+    const index = path ? files.findIndex((file) => file.path === path) : 0;
+    if (files[index]) await showRecord(files[index].path, buttons[index]);
+    else if (path)
+      $('record-view').replaceChildren(make('p', { textContent: '이 결과물을 찾지 못했어요.' }));
     else $('record-view').replaceChildren(make('p', { textContent: '아직 저장한 기록이 없어요.' }));
   } catch (err) {
     $('record-view').replaceChildren(make('p', { textContent: err.message }));
   }
-});
+}
+$('open-records').addEventListener('click', () => openRecords());
 $('close-records').addEventListener('click', () => records.close());
 
 // 다른 탭에서 나눈 대화를 덮어쓰지 않게 함께 맞춘다.

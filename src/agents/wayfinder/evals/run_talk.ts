@@ -10,7 +10,8 @@ import { runSession, type SessionRecord } from './runner.js';
 
 /**
  * 가상의 사람과 길게 대화하고 채점한다. 지침이나 모델을 바꾼 앞뒤를 견줄 때 쓴다.
- * node dist/agents/wayfinder/evals/run_talk.js <사람> [--model=...] [--prompts=<instruction.md와 skills가 있는 폴더>] [--turns=9] [--cycle]
+ * node dist/agents/wayfinder/evals/run_talk.js <사람> [--model=...] [--prompts=<instruction.md와 skills가 있는 폴더>] [--turns=9] [--cycle] [--fresh]
+ * --fresh는 며칠이 지날 때마다 새 대화로 시작한다. 저장한 결과만으로 이어지는지 볼 때 쓴다.
  */
 const HELPER = 'gemini-4-hydrogen-medium';
 const args = process.argv.slice(2);
@@ -51,6 +52,9 @@ const criteria = (p: Persona) => [
   '방금 들은 말을 길게 되풀이하며 시작하는 답이 절반보다 적다',
   '연습이나 태스크를 이 대화에서 시작하기 전에 무엇을 하고 무엇이 남는지 말하고, 지금 할지 묻는다. 시작한 것이 없으면 통과다',
   ...(cycle ? CYCLE_CRITERIA : []),
+  ...(fresh
+    ? ['며칠 뒤 이어 할 때, 앞에서 정한 것이나 만든 것을 처음부터 다시 묻지 않고 이어 쓴다']
+    : []),
   ...(p.criteria ?? []),
 ];
 
@@ -83,7 +87,13 @@ function nextTurn(p: Persona) {
   };
 }
 
-const session = { config, turns: nextTurn(persona), seed: persona.seed };
+const fresh = args.includes('--fresh');
+const session = {
+  config,
+  turns: nextTurn(persona),
+  seed: persona.seed,
+  startsFresh: (user: string) => fresh && /^\([^)]*뒤\)/.test(user),
+};
 const verdicts = await runSession(session, async (storage, record) => {
   for (const t of record.turns) {
     console.log(`\n나: ${t.user}`);
@@ -96,6 +106,9 @@ const verdicts = await runSession(session, async (storage, record) => {
   console.log(
     `\n중앙값 ${((times[Math.floor(times.length / 2)] ?? 0) / 1000).toFixed(1)}초, 평균 ${Math.round(length)}자`,
   );
+  for (const file of await storage.listMarkdown()) {
+    console.log(`\n[${file}]\n${await storage.readMarkdown(file)}`);
+  }
   const goals = (await storage.readGoals()).items;
   for (const g of goals) {
     const retro = (await storage.readRetro(g.id)) ? '있음' : '없음';
@@ -104,7 +117,14 @@ const verdicts = await runSession(session, async (storage, record) => {
       `기록: ${g.title} | ${g.status} | 태스크 ${done}/${g.steps.length} | 회고 ${retro}`,
     );
   }
-  return judge(record, criteria(persona), HELPER);
+  // 답에는 본문을 쓰지 않으므로, 저장한 글을 채점하는 쪽에 따로 보여 준다.
+  const shown = record.turns.map((t) => {
+    const drafts = t.tools.filter((c) => c.name === 'save_step_file').map((c) => c.args.markdown);
+    return drafts.length > 0
+      ? { ...t, reply: `${t.reply}\n\n[결과물 보기에 저장된 글]\n${drafts.join('\n')}` }
+      : t;
+  });
+  return judge({ turns: shown }, criteria(persona), HELPER);
 });
 for (const v of verdicts)
   console.log(`${v.passed ? '통과' : '실패'} ${v.criterion} | ${v.evidence}`);

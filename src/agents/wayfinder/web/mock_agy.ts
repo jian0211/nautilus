@@ -77,6 +77,28 @@ const COMMANDS: Record<string, (rest: string, message: string) => Promise<unknow
     await tool('request_about_me', { fact: rest || '주말 오전에 시간이 있다' });
     await say('화면에서 확인해 주세요.');
   },
+  글저장: async () => {
+    const goal = { slug: 'half-closet', title: '옷장 줄이기', card: CARD };
+    const { goalId } = JSON.parse(await tool('save_goal', goal));
+    const step = {
+      id: 1,
+      title: '나눔 글 쓰기',
+      owner: 'ai',
+      group: 'first',
+      waitsFor: [],
+      doneWhen: '글이 있다',
+      makes: '세 줄 글 1개',
+      checkFor: '주소가 없는지',
+      runsIn: 'here',
+    };
+    await tool('save_steps', { goalId, sharedInfo: [], steps: [step], later: [] });
+    await tool('save_step_file', { goalId, stepId: 1, markdown: '# 나눔 글\n\n옷 가져가세요' });
+    await say('글을 저장했어요.');
+  },
+  긴글: async (rest) => {
+    await tool('save_step_file', { goalId: rest, stepId: 1, markdown: '가'.repeat(10_001) });
+    await say('저장하지 못했어요.');
+  },
   느리게: async (rest) => {
     await wait(Number(rest) || 3000);
     await say('늦었지만 답이에요.');

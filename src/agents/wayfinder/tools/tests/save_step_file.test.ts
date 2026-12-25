@@ -9,11 +9,15 @@ describe('save_step_file', () => {
   it('저장하고, 다시 저장하면 덮어쓴다', () =>
     withStorage(async (storage) => {
       await storage.saveGoal(goal({ steps: [saved(1)], lastStepId: 1 }));
-      assert.deepEqual(await executeSaveStepFile(input, storage), {
-        status: 'saved',
-        file: 'steps/1.md',
-        warning: undefined,
-      });
+      const result = await executeSaveStepFile(input, storage);
+      assert.ok(result.status === 'saved');
+      assert.equal(result.file, 'steps/1.md');
+      assert.doesNotMatch(result.next, /끝내지 않습니다/);
+      const ai = saved(1, { owner: 'ai', runsIn: 'here', makes: '글', checkFor: '말투' });
+      await storage.saveGoal(goal({ steps: [ai], lastStepId: 1 }));
+      const byGuide = await executeSaveStepFile(input, storage);
+      assert.ok(byGuide.status === 'saved');
+      assert.match(byGuide.next, /말투.*끝내지 않습니다/);
       const { startedAt } = (await storage.getGoal(GOAL_ID)).steps[0] ?? {};
       assert.ok(startedAt);
       await executeSaveStepFile({ ...input, markdown: '# 고친 글' }, storage, new Date(0));

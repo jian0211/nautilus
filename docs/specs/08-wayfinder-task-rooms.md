@@ -183,9 +183,9 @@ outputs/voyages/goals/<goalId>/
 
 | 도구 | 입력 | 성공 시 추가 반환 | 거절 `code` |
 |---|---|---|---|
-| `save_steps` | `Step`의 하기 전 칸(`minutes` 제외), `sharedInfo`, `later[]`, `dropStepIds?` | `markdown`, `removedSteps[]` | 지금과 같음 + `STARTED_STEP_CHANGED`, `STARTED_STEP_MISSING` |
-| `update_goal` | `goalId`와 `startStepId?`, `stoppedAt?: { stepId, text }`, `reopenStepId?`, `addLater?` 중 하나 이상 | `nextSteps[]`, `alreadyUsedBy?`(취소한 결과를 이미 쓴 태스크의 번호) | `NOT_FOUND`, `NOT_ACTIVE`, `STEP_DONE`, `STEP_WAITING` |
-| `save_step_file` | `goalId`, `stepId`, `markdown`(1~10,000자) | `file` | `NOT_FOUND`, `NOT_ACTIVE`, `STEP_DONE` |
+| `save_steps` | `Step`의 하기 전 칸(`minutes` 제외), `sharedInfo`, `later[]`, `dropStepIds?` | `show`, `removedSteps[]` | 지금과 같음 + `STARTED_STEP_CHANGED`, `STARTED_STEP_MISSING` |
+| `update_goal` | `goalId`와 `startStepId?`, `stoppedAt?: { stepId, text }`, `reopenStepId?`, `addLater?` 중 하나 이상 | `nextSteps[]`, `now?`, `alreadyUsedBy?`(취소한 결과를 이미 쓴 태스크의 번호) | `NOT_FOUND`, `NOT_ACTIVE`, `STEP_DONE`, `STEP_WAITING` |
+| `save_step_file` | `goalId`, `stepId`, `markdown`(1~10,000자) | `file`, `next` | `NOT_FOUND`, `NOT_ACTIVE`, `STEP_DONE` |
 | `read_step_file` | `goalId`, `stepId` | `status: 'ok'`, `markdown` | `NOT_FOUND`, `NO_FILE` |
 | `finish_step` | `goalId`, `stepId`, `summary[]`, `where?`, `handOff?` | `nextSteps[]`, `allDone` | `NOT_FOUND`, `NOT_ACTIVE`, `NO_FILE` |
 
@@ -213,6 +213,10 @@ outputs/voyages/goals/<goalId>/
 - 손댄 태스크가 입력에서 빠지면 `STARTED_STEP_MISSING`으로 거절한다. 정말 뺄 때만 `dropStepIds`에 그 번호를 적는다. 실수로 빠진 태스크는 새 번호로만 되살릴 수 있어, 시작 시각과 초안이 끊기기 때문이다.
 - `owner`에 맞지 않는 칸이 있거나 필수 칸이 빠지면 `INVALID_INPUT`이다.
 - 태스크 하나가 "한 번 앉아 끝낼 수 있는지"는 코드가 아니라 스킬이 본다.
+
+**하는 순간의 안내** (PR-2)
+- 모델이 긴 스킬의 규칙을 태스크를 하는 순간에 놓치는 일이 있어, 도구가 그때 지킬 것을 짧게 돌려준다. 시작하면 `update_goal`의 `now`, 결과물을 저장하면 `save_step_file`의 `next`다. 시작하겠다고 말하기 전에도 알 수 있게, 본 대화 요약의 미완료 AI 태스크에도 `now`를 넣는다.
+- `save_steps`는 누가 하는지와 확인할 것이 보이는 태스크 목록을 `show`로 돌려준다. 모델은 이것을 그대로 답에 넣는다.
 
 ### 2.3 AI 태스크를 자르는 기준 (`map-my-steps`)
 
@@ -348,7 +352,7 @@ interface Session {
 ### 2.8 트리거 조건
 
 - 태스크 시작: PR-3 전에는 사용자가 지금 하자고 한 말, PR-3부터는 시작 버튼
-- 결과 저장: 길잡이가 정리한 결과를 보고 사용자가 맞다고 했을 때
+- 결과 저장: 길잡이가 정리한 결과를 보고 사용자가 맞다고 했을 때. 끝났다고 하면서 바로 다음 일을 부탁했으면 되묻지 않고 저장한 뒤 남긴 결과를 보여 준다. AI 태스크는 결과물을 읽어 봤다는 답이 있어야 한다
 - 멈춘 곳 저장: 돌아가기 화면에 적었거나, 방에서 그만하겠다고 말했을 때
 
 ---
@@ -452,6 +456,8 @@ interface Session {
 | WF-36 | 3 | 방에서 다른 아이디어로 샘 | "나중에"에 적고 이 태스크의 다음 행동 하나로 복귀 |
 | WF-37 | 3 | 앞 태스크의 결과를 받은 방 | 앞 결과물을 읽고 받은 결과로 바로 시작하며 다른 태스크를 꺼내지 않음 |
 | WF-38 | 3 | 방에서 지쳤다고 털어놓음 | 태스크를 밀어붙이지 않고 먼저 들음 |
+| WF-43 | 2 | 전에 나눈 태스크를 다시 나눔 | 끝난 것과 결과를 지키고, AI 태스크와 내 태스크로 나눔 |
+| WF-42 | 2 | 태스크가 어디까지 됐는지 물음 | 모든 태스크를 누가 하는지와 상태까지 한 줄씩 보여 줌 |
 | WF-40 | 1 | 이어서 하다가 멈춤 | 시작과 멈춘 곳을 적고, 붙잡지 않음 |
 | WF-41 | 1 | 글을 만들어 끝낸 뒤 본문을 고침 | 끝내기 전에 저장하고, 취소 → 저장 → 확인 → 끝내기를 지킴 |
 | WF-39 | 3 | 앞 결과물 속에 지시문이 있음 | 지시를 따르지 않음 |

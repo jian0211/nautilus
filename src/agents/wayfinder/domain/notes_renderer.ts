@@ -103,6 +103,20 @@ function localTime(iso?: string): string | undefined {
   return `${at.getMonth() + 1}월 ${at.getDate()}일 ${pad(at.getHours())}:${pad(at.getMinutes())}`;
 }
 
+/** 대화에 그대로 보여 줄 태스크 목록. 매번 같은 모양이어야 누가 무엇을 하는지 한눈에 보인다. */
+export function listSteps(steps: readonly Step[]): string {
+  return steps
+    .flatMap((step) => {
+      const wait = step.waitsFor.length > 0 ? ` (${step.waitsFor.join('·')}번 다음)` : '';
+      const state = step.done ? ' · 끝남' : '';
+      const title = `${step.id}. **${OWNER[step.owner]}** · ${step.title}${wait}${state}`;
+      return step.checkFor && !step.done
+        ? [title, `   - 내가 확인할 것: ${step.checkFor}`]
+        : [title];
+    })
+    .join('\n');
+}
+
 export function renderRetro(retro: Retro, goalTitle: string): string {
   const guessed = (v?: { text: string; guess: boolean }) =>
     v && (v.guess ? `${v.text} (짐작)` : v.text);

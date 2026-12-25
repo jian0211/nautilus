@@ -28,7 +28,7 @@ const ABOUT_ME = 'about_me.json';
 const ABOUT_ME_REQUEST = 'about_me_request.json';
 const MARKDOWN_PATH =
   /^(?:directions\/[a-z0-9-]+|goals\/[a-z0-9-]+\/(?:goal|retro|steps\/[1-9]\d*))\.md$/;
-const stepFile = (goalId: string, stepId: number) => `goals/${goalId}/steps/${stepId}.md`;
+export const stepFile = (goalId: string, stepId: number) => `goals/${goalId}/steps/${stepId}.md`;
 
 export type NoteKind = 'direction' | 'goal' | 'retro' | 'improvements' | 'about-me';
 export interface ReadIssue {
@@ -152,6 +152,13 @@ export class NotesStorage {
 
   readStepFile(goalId: string, stepId: number): Promise<string> {
     return this.readMarkdown(stepFile(goalId, stepId));
+  }
+
+  /** 결과물을 마지막으로 저장한 때. 없으면 undefined. */
+  async stepFileSavedAt(goalId: string, stepId: number): Promise<number | undefined> {
+    const relative = stepFile(goalId, stepId);
+    if (!(await this.exists(relative))) return undefined;
+    return (await fs.stat(await this.safePath(relative))).mtimeMs;
   }
 
   /** 저장한 위치를 목표 폴더 기준으로 돌려준다. */

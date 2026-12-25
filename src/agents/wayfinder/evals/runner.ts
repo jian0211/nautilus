@@ -22,11 +22,13 @@ export interface SessionOptions {
   /** 정해 둔 말, 또는 지금까지의 대화를 보고 다음 말을 정하는 함수. undefined면 끝낸다. */
   turns: readonly string[] | ((record: SessionRecord) => Promise<string | undefined>);
   seed?: (storage: NotesStorage) => Promise<unknown>;
+  /** 이 말부터는 앞 대화를 모르는 새 대화로 한다. */
+  startsFresh?: (user: string) => boolean;
 }
 
 /** 임시 폴더에서 실제 화면과 같은 길로 대화한다. inspect가 끝나면 폴더를 지운다. */
 export async function runSession<T>(
-  { config: base, turns, seed }: SessionOptions,
+  { config: base, turns, seed, startsFresh }: SessionOptions,
   inspect: (storage: NotesStorage, record: SessionRecord) => Promise<T>,
 ): Promise<T> {
   const home = await fs.mkdtemp(path.join(os.tmpdir(), 'wayfinder-eval-'));
@@ -45,6 +47,7 @@ export async function runSession<T>(
       ? async () => turns[record.turns.length]
       : (turns as Exclude<typeof turns, readonly string[]>);
     for (let user = await next(record); user !== undefined; user = await next(record)) {
+      if (record.turns.length > 0 && startsFresh?.(user)) await conversation.restart(true);
       tools = [];
       const started = Date.now();
       let firstMs = 0;

@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { goalUpdateSchema } from '../domain/notes.js';
-import { nextSteps, updateGoalProgress, withoutMinutes } from '../domain/steps.js';
+import {
+  findStep,
+  howToWork,
+  nextSteps,
+  updateGoalProgress,
+  withoutMinutes,
+} from '../domain/steps.js';
 import { defaultStorage, respond } from './notes_storage.js';
 import type { Tool } from './tool.js';
 
@@ -21,7 +27,7 @@ export function executeUpdateGoal(input: unknown, storage = defaultStorage(), no
     const goal = updateGoalProgress(await storage.getGoal(parsed.goalId), parsed, now);
     const { warning } = await storage.saveGoal(goal);
     // 취소한 결과를 이미 받아서 끝낸 태스크가 있으면 사용자에게 알려야 한다.
-    const { reopenStepId: id } = parsed;
+    const { reopenStepId: id, startStepId } = parsed;
     const alreadyUsedBy = id
       ? goal.steps.filter((s) => s.done && s.waitsFor.includes(id)).map((s) => s.id)
       : undefined;
@@ -29,6 +35,7 @@ export function executeUpdateGoal(input: unknown, storage = defaultStorage(), no
       status: 'saved' as const,
       nextSteps: nextSteps(goal).map(withoutMinutes),
       alreadyUsedBy,
+      now: startStepId && howToWork(findStep(goal, startStepId)),
       warning,
     };
   });

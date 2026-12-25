@@ -24,7 +24,7 @@ const HEADERS = {
   'Referrer-Policy': 'no-referrer',
   'Cache-Control': 'no-store',
 };
-const chatSchema = z.object({ message: z.string().trim().min(1).max(4000) });
+const chatSchema = z.object({ message: z.string().trim().min(1).max(10_000) });
 const restartSchema = z.object({ fresh: z.boolean() });
 const approvalSchema = z.object({ id: z.string().min(1), action: aboutMeActionSchema });
 
