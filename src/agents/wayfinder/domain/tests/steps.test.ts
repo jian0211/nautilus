@@ -169,6 +169,17 @@ describe('태스크 진행', () => {
     assert.equal(finishStep(g, input, undefined, T1).steps[0]?.done, true);
   });
 
+  it('저장한 파일의 위치를 다른 곳의 위치로 또 적지 않는다', () => {
+    const input = { goalId: GOAL_ID, stepId: 1, summary: ['글'], where: 'steps/1.md' };
+    const { result } = finishStep(three(), input, 'steps/1.md', T1).steps[0] ?? {};
+    assert.deepEqual([result?.where, result?.file], [undefined, 'steps/1.md']);
+    const ai = goal({ steps: [saved(1, { owner: 'ai', runsIn: 'here' })], lastStepId: 1 });
+    assert.throws(() => finishStep(ai, input, undefined, T1), hasCode('NO_FILE'));
+    const link = 'https://example.com/steps/1.md';
+    const outside = finishStep(ai, { ...input, where: link }, undefined, T1);
+    assert.equal(outside.steps[0]?.result?.where, link);
+  });
+
   it('손댄 태스크는 다시 나눌 때 기록을 이어받고, 말없이 바뀌거나 빠지지 않는다', () => {
     const g = update(three(), { startStepId: 1 });
     assert.equal(split([step(1, { why: '새 이유' })], g).steps[0]?.startedAt, T1.toISOString());
@@ -184,6 +195,17 @@ describe('태스크 진행', () => {
     assert.throws(
       () => replaceSteps(three(), input, new Set([2])),
       hasCode('STARTED_STEP_MISSING'),
+    );
+  });
+
+  it('끝난 태스크를 누가 했는지도 바꾸지 않고, 시작 전이면 바꿀 수 있다', () => {
+    const ai = { owner: 'ai', makes: '글', checkFor: '말투', runsIn: 'here' } as const;
+    assert.equal(split([step(1, ai)], split([step(1)])).steps[0]?.owner, 'ai');
+    const done = goal({ steps: [saved(1, { ...ai, done: true })], lastStepId: 1 });
+    assert.throws(() => split([step(1)], done), hasCode('DONE_STEP_CHANGED'));
+    assert.throws(
+      () => split([step(1, { ...ai, makes: '다른 글' })], done),
+      hasCode('DONE_STEP_CHANGED'),
     );
   });
 

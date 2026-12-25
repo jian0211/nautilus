@@ -15,16 +15,20 @@ export function executeSaveStepFile(input: unknown, storage = defaultStorage(), 
     const { goalId, stepId, markdown } = stepFileInputSchema.parse(input);
     const goal = await storage.getGoal(goalId);
     requireActiveGoal(goal);
-    requireOpen(goal, stepId);
+    const step = requireOpen(goal, stepId);
     const file = await storage.saveStepFile(goalId, stepId, markdown);
     const started = markStarted(goal, stepId, now);
-    if (started === goal) return { status: 'saved' as const, file };
+    const byGuide = step.owner === 'ai' && step.runsIn === 'here';
+    const next = byGuide
+      ? `본문을 대화에 다시 쓰지 마세요. 아래 "결과물 보기"에서 읽어 봐 달라고 하고, 확인할 것을 말하세요: ${step.checkFor ?? step.doneWhen}. 사용자가 읽고 괜찮다고 하기 전에는 끝내지 않습니다.`
+      : '저장했습니다. 바뀐 점을 짧게 말하고 아래 "결과물 보기"에서 볼 수 있다고 알려 주세요.';
+    if (started === goal) return { status: 'saved' as const, file, next };
     // 글은 이미 저장했다. 시작 시각을 못 적었다고 저장하지 않은 것처럼 답하지 않는다.
     const warning = await storage.saveGoal(started).then(
       (saved) => saved.warning,
       () => '글은 저장했지만 시작 시각은 적지 못했습니다.',
     );
-    return { status: 'saved' as const, file, warning };
+    return { status: 'saved' as const, file, next, warning };
   });
 }
 

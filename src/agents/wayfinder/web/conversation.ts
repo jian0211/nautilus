@@ -4,11 +4,11 @@ import * as path from 'node:path';
 import { z } from 'zod';
 import { type AgyEvent, PERMISSION_HELP, THINKING, type TurnError } from '../domain/agy_events.js';
 import type { AboutMeAction } from '../domain/improvements.js';
-import { NoteError } from '../domain/notes.js';
+import { NoteError, stepRefSchema } from '../domain/notes.js';
 import { composeMessage } from '../domain/turn_message.js';
 import type { AboutMeResult, VoyageSnapshot } from '../domain/voyage_snapshot.js';
 import { chooseAboutMe, finishAboutMe } from '../tools/about_me_request.js';
-import { NotesStorage } from '../tools/notes_storage.js';
+import { NotesStorage, stepFile } from '../tools/notes_storage.js';
 import { isAlive, type ProcessRef } from '../tools/process_info.js';
 import { loadSnapshot } from '../tools/snapshot_loader.js';
 import { AgyProcess, type TurnResult } from './agy_process.js';
@@ -33,7 +33,7 @@ export type ScreenEvent =
   | { type: 'status'; text: string }
   | { type: 'delta'; text: string }
   | { type: 'notice'; text: string }
-  | { type: 'done'; text: string }
+  | { type: 'done'; text: string; file?: string }
   | { type: 'approval'; id: string; fact: string }
   | { type: 'error'; error: TurnError };
 
@@ -46,6 +46,8 @@ export interface LastTurn {
   turnId: string;
   status: 'running' | 'done' | 'failed';
   text?: string;
+  /** 이 턴에 저장한 결과물. 화면에서 바로 열어 본다. */
+  file?: string;
   error?: TurnError;
 }
 
@@ -73,6 +75,8 @@ export class Conversation {
   private needsRestart = false;
   private lastTurn?: LastTurn;
   private stuck: number[] = [];
+  /** 이번 턴에 저장하려 한 결과물 */
+  private savedSteps: Array<{ goalId: string; stepId: number }> = [];
   private running: Promise<void> = Promise.resolve();
   /** 마지막으로 시작한 세션 쓰기 */
   private sessionWrite: Promise<unknown> = Promise.resolve();
@@ -150,6 +154,8 @@ export class Conversation {
       }
     };
     emit({ type: 'status', text: THINKING });
+    this.savedSteps = [];
+    const startedAt = Date.now();
     let result: TurnResult;
     try {
       result = await this.takeTurn(text, emit);
@@ -163,11 +169,16 @@ export class Conversation {
       if (!this.stopping) await this.stopAgy();
     }
     if (!result.ok && this.stopping) result = STOPPED;
+    const file = result.ok ? await this.savedFile(startedAt) : undefined;
     this.lastTurn = result.ok
-      ? { turnId, status: 'done', text: result.text }
+      ? { turnId, status: 'done', text: result.text, file }
       : { turnId, status: 'failed', error: result.error };
     this.busy = false;
-    emit(result.ok ? { type: 'done', text: result.text } : { type: 'error', error: result.error });
+    emit(
+      result.ok
+        ? { type: 'done', text: result.text, file }
+        : { type: 'error', error: result.error },
+    );
     const approval = await this.pendingApproval();
     if (approval) emit({ type: 'approval', id: approval.id, fact: approval.fact });
   }
@@ -229,12 +240,28 @@ export class Conversation {
   private send(message: string, emit: (event: ScreenEvent) => void): Promise<TurnResult> {
     const onEvent = (event: AgyEvent) => {
       if (event.type === 'status' || event.type === 'delta') emit(event);
-      if (event.type === 'tool') this.options.onTool?.(event.name, event.args);
+      if (event.type === 'tool') {
+        this.options.onTool?.(event.name, event.args);
+        if (event.name === 'save_step_file') {
+          const { data } = stepRefSchema.safeParse(event.args);
+          if (data) this.savedSteps.push(data);
+        }
+      }
       if (!this.mcp) this.noticeMcp().catch(() => undefined);
     };
     const agy = this.agy;
     if (!agy || this.stopping) return Promise.resolve(STOPPED);
     return agy.send(message, onEvent, this.options.turnTimeout ?? 120_000);
+  }
+
+  /** 저장이 거절되면 옛 글이 남아 있다. 이번 턴에 바뀐 파일 중 마지막 것만 알려 준다. */
+  private async savedFile(since: number): Promise<string | undefined> {
+    for (const { goalId, stepId } of [...this.savedSteps].reverse()) {
+      const savedAt = await this.storage.stepFileSavedAt(goalId, stepId).catch(() => undefined);
+      // 파일 시각의 소수점 아래가 잘려도 이번 턴의 저장으로 본다.
+      if (savedAt !== undefined && savedAt >= since - 1) return stepFile(goalId, stepId);
+    }
+    return undefined;
   }
 
   private async ensureStarted(session: Session): Promise<void> {

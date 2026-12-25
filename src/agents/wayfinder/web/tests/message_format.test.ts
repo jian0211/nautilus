@@ -12,7 +12,7 @@ const blocks = z.array(
     type: z.string(),
     content: inline.optional(),
     items: z.array(inline).optional(),
-    start: z.number().optional(),
+    numbers: z.array(z.number()).optional(),
   }),
 );
 // 화면 파일은 빌드에 들어가지 않아 저장소의 원본을 직접 불러온다.
@@ -34,9 +34,15 @@ describe('답 모양', () => {
       ['heading', 'paragraph', 'list', 'quote', 'list'],
     );
     assert.equal(types[2]?.items?.length, 2);
-    assert.equal(types[4]?.start, 3);
+    assert.deepEqual(types[4]?.numbers, [3, 4]);
     assert.equal(parse('**목표:** 옷장')[0]?.content?.[0]?.type, 'strong');
     assert.match(parse('- [x] 1. 끝난 일')[0]?.items?.[0]?.[0]?.text ?? '', /^☑/);
+  });
+
+  it('건너뛰거나 거꾸로 된 태스크 번호를 적힌 대로 지킨다', () => {
+    const numbers = (text: string) => parse(text).flatMap((b) => b.numbers ?? []);
+    assert.deepEqual(numbers('1. 가\n4. 나\n   - 확인할 것\n5. 다\n3. 라'), [1, 4, 5, 3]);
+    assert.deepEqual(numbers('1. 가\n1. 나\n1. 다'), [1, 2, 3]);
   });
 
   it('HTML을 해석하지 않고 글자로 남긴다', () => {

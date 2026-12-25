@@ -20,6 +20,24 @@ describe('update_goal', () => {
       );
     }));
 
+  it('시작할 때 누가 어디서 하는지에 맞는 안내를 준다', () =>
+    withStorage(async (storage) => {
+      const ai = { owner: 'ai', makes: '글', checkFor: '말투' } as const;
+      const kinds = [
+        saved(1),
+        saved(2, { ...ai, runsIn: 'here' }),
+        saved(3, { ...ai, runsIn: 'elsewhere' }),
+      ];
+      await storage.saveGoal(goal({ steps: kinds, lastStepId: 3 }));
+      const now = async (startStepId: number) => {
+        const result = await executeUpdateGoal({ goalId: GOAL_ID, startStepId }, storage);
+        return result.status === 'saved' ? String(result.now) : '';
+      };
+      assert.match(await now(1), /사용자가 하는/);
+      assert.match(await now(2), /save_step_file/);
+      assert.match(await now(3), /지시문만/);
+    }));
+
   it('취소한 결과를 이미 쓴 태스크를 알리고, 옛 예상 시간은 돌려주지 않는다', () =>
     withStorage(async (storage) => {
       const done = steps.map((s) => ({ ...s, done: true }));

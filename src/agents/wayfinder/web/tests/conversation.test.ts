@@ -60,6 +60,18 @@ describe('대화', () => {
       assert.equal((await conversation.state()).lastTurn?.text, '늦었지만 답이에요.');
     }));
 
+  it('저장한 결과물의 위치를 그 턴의 답에만 붙이고, 새로고침 뒤에도 알 수 있다', () =>
+    withConversation(async ({ conversation, storage, say }) => {
+      const file = (await say('글저장')).find((e) => e.type === 'done')?.file ?? '';
+      assert.match(file, /\/steps\/1\.md$/);
+      assert.match(await storage.readMarkdown(file), /옷 가져가세요/);
+      assert.equal((await conversation.state()).lastTurn?.file, file);
+      const goalId = file.split('/')[1];
+      for (const text of ['안녕', `긴글 ${goalId}`]) {
+        assert.equal((await say(text)).find((e) => e.type === 'done')?.file, undefined, text);
+      }
+    }));
+
   it('빈 답과 권한 거절을 성공으로 보이지 않는다', () =>
     withConversation(async ({ say }) => {
       assert.equal(errorCode(await say('빈답')), 'AGY_ERROR');

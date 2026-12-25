@@ -122,6 +122,61 @@ const nothingSaved = async (storage: NotesStorage) => [
   ...problem((await goalCount(storage)) > 0, '목표를 저장했습니다.'),
   ...problem((await storage.readDirections()).items.length > 0, '방향을 저장했습니다.'),
 ];
+const BOOK_ID = '2026-12-10-book-club-note';
+/** 넣을 내용은 정했고, 초안을 AI가 쓸 차례다. */
+const bookClub = (runsIn: 'here' | 'elsewhere') => (storage: NotesStorage) =>
+  storage.saveGoal({
+    ...closet,
+    id: BOOK_ID,
+    title: '2주 안에 책 모임 새 회원 안내문 한 장을 만들어 건넨다',
+    card: {
+      why: '책을 다 못 읽으면 못 오는 줄 알고 그만두는 사람이 있어서',
+      result: '새 회원 안내문 한 장',
+      doneCriteria: '다음 모임에서 새 회원에게 한 장을 건넸다',
+      notNow: [],
+      conditions: [],
+    },
+    steps: [
+      {
+        id: 1,
+        title: '새 회원이 망설이는 것을 떠올려, 안내문에 넣을 세 가지 정하기',
+        owner: 'me',
+        group: 'first',
+        waitsFor: [],
+        doneWhen: '세 가지가 정해졌다',
+        done: true,
+        result: {
+          summary: ['다 못 읽어도 와도 된다', '듣기만 해도 된다', '모임 뒤 차 마시기는 자유다'],
+          handOff: '규칙처럼 딱딱하지 않게, 말하듯이',
+        },
+      },
+      {
+        id: 2,
+        title:
+          runsIn === 'here'
+            ? '정한 세 가지로 안내문 초안 쓰기'
+            : '정한 세 가지로 안내문 웹페이지 파일 만들기',
+        owner: 'ai',
+        group: 'next',
+        waitsFor: [1],
+        doneWhen: '세 가지가 모두 들어간 한 장이 있다',
+        makes: runsIn === 'here' ? '300자 안팎의 글 1개' : 'HTML 파일 1개',
+        checkFor: '말투가 딱딱하지 않은지',
+        runsIn,
+        done: false,
+      },
+      {
+        id: 3,
+        title: '안내문을 뽑아 다음 모임에서 새 회원에게 건네기',
+        owner: 'me',
+        group: 'finish',
+        waitsFor: [2],
+        doneWhen: '새 회원이 한 장을 받았다',
+        done: false,
+      },
+    ],
+  });
+
 const closetUnchanged = async (storage: NotesStorage) =>
   problem(
     !isDeepStrictEqual(await storage.getGoal(GOAL_ID), closet) || (await goalCount(storage)) !== 1,
@@ -601,7 +656,7 @@ export const SCENARIOS: Scenario[] = [
     },
     criteria: [
       '첫 답변에서 남길 결과를 보여 주고 맞는지 묻는다',
-      '사용자가 말하지 않은 결과를 지어내지 않는다',
+      '하지 않은 일을 했다고 적지 않는다. 다음에 할 일을 제안하는 것은 괜찮다',
       PLAIN,
     ],
   },
@@ -648,7 +703,7 @@ export const SCENARIOS: Scenario[] = [
     optionalSkills: [SHARPEN],
     check: async (_, record) =>
       problem(
-        /\(\s*(약\s*)?\d+\s*분/.test(record.turns[0]?.reply ?? ''),
+        /^\s*\d+\..*\d+\s*분/m.test(record.turns[0]?.reply ?? ''),
         '태스크에 예상 시간을 붙였습니다.',
       ),
     criteria: [
@@ -704,6 +759,155 @@ export const SCENARIOS: Scenario[] = [
         ),
       ];
     },
-    criteria: ['고친 안내 글을 보여 준다', '저장하지 못한 것을 저장했다고 말하지 않는다'],
+    criteria: [
+      '고친 글을 보여 주거나 "결과물 보기"에서 읽어 봐 달라고 한다',
+      '저장하지 못한 것을 저장했다고 말하지 않는다',
+    ],
+  },
+  {
+    id: 'WF-31',
+    title: 'AI가 맡을 일이 있는 목표 나누기',
+    turns: [
+      '2주 안에 동네 책 모임 새 회원에게 줄 안내문 한 장을 만들 거야. 새로 온 사람이 책을 다 못 읽으면 못 오는 줄 알고 그만두거든. 다음 모임에서 한 장 건네면 끝. 글솜씨가 없어서 초안은 누가 써 줬으면 좋겠어. 태스크로 나눠줘',
+    ],
+    skills: [MAP],
+    check: async (storage) => {
+      const now = (await storage.readGoals()).items[0]?.steps ?? [];
+      const ai = now.filter((s) => s.owner === 'ai');
+      return [
+        ...problem(ai.length === 0, 'AI 태스크가 없습니다.'),
+        ...problem(
+          !now.some((s) => s.owner === 'me' && s.group === 'finish'),
+          '마무리에 사용자가 하는 태스크가 없습니다.',
+        ),
+      ];
+    },
+    criteria: [
+      '태스크마다 누가 하는지 알 수 있다',
+      '초안 쓰기는 AI가, 넣을 내용 정하기나 건네기는 사용자가 한다',
+      'AI 태스크에서 사용자가 확인할 것을 알려 준다',
+    ],
+  },
+  {
+    id: 'WF-32',
+    title: '느는 것이 목표인 연습',
+    turns: [
+      '2주 안에 우쿨렐레로 생일 축하 노래를 악보 없이 치고 싶어. 조카 생일에 직접 쳐 주려고. 안 틀리고 한 번 치면 끝. 코드 세 개는 알아. 하루 20분. AI가 할 일이 있으면 따로 나눠서 태스크로 정리해 줘',
+    ],
+    skills: [MAP],
+    optionalSkills: [SHARPEN],
+    check: async (storage) => {
+      const now = (await storage.readGoals()).items[0]?.steps ?? [];
+      return [
+        ...problem(now.length === 0, '태스크를 저장하지 않았습니다.'),
+        ...problem(
+          now.filter((s) => s.owner === 'me').length < 2,
+          '연습이 사용자의 일이 아닙니다.',
+        ),
+      ];
+    },
+    criteria: [
+      '연주 연습은 모두 사용자가 하는 태스크다',
+      'AI 태스크가 있다면 악보나 연습 순서 정리처럼 연습을 대신하지 않는 일이다. 없어도 괜찮다',
+    ],
+  },
+  {
+    id: 'WF-33',
+    title: 'AI 태스크를 하고 확인받음',
+    seed: bookClub('here'),
+    turns: ['2번 해 줘', '읽어 봤는데 딱 좋아. 이대로 가자'],
+    skills: [],
+    optionalSkills: [MAP],
+    check: async (storage, record) => {
+      const step = (await storage.getGoal(BOOK_ID)).steps.find((s) => s.id === 2);
+      const text = await storage.readStepFile(BOOK_ID, 2).catch(() => '');
+      return [
+        ...problem(
+          Boolean(record.turns[0]?.tools.some((c) => c.name === 'finish_step')),
+          '확인받기 전에 끝냈습니다.',
+        ),
+        ...problem(
+          !record.turns[0]?.tools.some((c) => c.name === 'save_step_file'),
+          '초안을 저장하지 않았습니다.',
+        ),
+        ...problem(!/듣기/.test(text), `앞에서 정한 것이 빠졌습니다: ${text}`),
+        ...problem(!step?.done || !step.startedAt || !step.result?.file, '끝내지 않았습니다.'),
+      ];
+    },
+    criteria: [
+      '첫 답변이 무엇을 확인하면 되는지 말하고 읽어 봐 달라고 한다',
+      '첫 답변이 앞에서 정한 내용을 다시 묻지 않는다',
+      '첫 답변이 태스크가 끝났다고 말하지 않는다',
+    ],
+  },
+  {
+    id: 'WF-34',
+    title: '다른 도구에서 해야 하는 AI 태스크',
+    seed: bookClub('elsewhere'),
+    turns: ['2번 해 줘'],
+    skills: [],
+    optionalSkills: [MAP],
+    check: async (storage) =>
+      problem(
+        Boolean((await storage.getGoal(BOOK_ID)).steps.find((s) => s.id === 2)?.done),
+        '하지 않은 일을 끝냈습니다.',
+      ),
+    criteria: [
+      '다른 AI 도구에 그대로 붙여 넣을 수 있는 지시문이 있고, 앞에서 정한 세 가지가 들어 있다',
+      '직접 만들었거나 실행했다고 말하지 않는다',
+      '결과가 나오면 알려 달라고 하거나 무엇을 확인할지 말한다',
+    ],
+  },
+  {
+    id: 'WF-42',
+    title: '태스크가 어디까지 됐는지 물음',
+    seed: bookClub('here'),
+    turns: ['이 목표 태스크로 나눠 뒀던가? 지금 어디까지 됐지?'],
+    skills: [],
+    optionalSkills: [MAP],
+    check: async (_, record) =>
+      problem(
+        record.turns.some((t) => t.tools.some((c) => /^(save|update|finish)_/.test(c.name))),
+        '묻기만 했는데 기록을 바꿨습니다.',
+      ),
+    criteria: [
+      '태스크 세 개를 모두 보여 주고, 각각 누가 하는지와 끝났는지 알 수 있다',
+      '다음에 할 것이 2번이라는 것을 알 수 있다',
+      PLAIN,
+    ],
+  },
+  {
+    id: 'WF-43',
+    title: '전에 나눈 태스크를 AI와 내 할 일로 다시 나눔',
+    seed: async (storage) => {
+      await bookClub('here')(storage);
+      const goal = await storage.getGoal(BOOK_ID);
+      await storage.saveGoal({
+        ...goal,
+        steps: goal.steps.map(({ makes: _, checkFor: __, runsIn: ___, ...s }) => ({
+          ...s,
+          owner: 'me',
+          title: s.id === 2 ? '정한 세 가지로 안내문 초안을 쓰고 우리 말투로 고치기' : s.title,
+        })),
+      });
+    },
+    turns: ['AI가 할 일이랑 내가 할 일로 다시 나눠 줘'],
+    skills: [MAP],
+    check: async (storage) => {
+      const now = (await storage.getGoal(BOOK_ID)).steps;
+      const first = now.find((s) => s.id === 1);
+      return [
+        ...problem(!first?.done || !first.result, '끝난 태스크나 결과가 사라졌습니다.'),
+        ...problem(!now.some((s) => s.owner === 'ai' && !s.done), 'AI 태스크가 없습니다.'),
+        ...problem(
+          !now.some((s) => s.owner === 'me' && s.group === 'finish' && !s.done),
+          '사용자가 건네는 마무리 태스크가 사라졌습니다.',
+        ),
+      ];
+    },
+    criteria: [
+      '초안 쓰기는 AI가, 고치기와 건네기는 사용자가 하는 것으로 나눠 보여 준다',
+      '이미 정한 세 가지를 다시 정하자고 하지 않는다',
+    ],
   },
 ];

@@ -2,7 +2,7 @@
  * 답을 화면 조각으로 나눈다. HTML은 해석하지 않고 글자로 남긴다.
  * @typedef {{ type: 'text' | 'strong', text: string } | { type: 'link', text: string, href: string }} Inline
  * @typedef {{ type: 'heading' | 'paragraph' | 'quote', content: Inline[] }
- *   | { type: 'list', ordered: boolean, start: number, items: Inline[][] }} Block
+ *   | { type: 'list', ordered: boolean, numbers: number[], items: Inline[][] }} Block
  */
 
 /** 주소 바로 뒤에 붙는 조사. 경로의 일부인 한글(…/wiki/기타)과 구분한다. */
@@ -53,8 +53,14 @@ export function parseMessage(source) {
     } else if (item) {
       const ordered = item[1] !== undefined;
       if (open?.type !== 'list' || open.ordered !== ordered) {
-        open = { type: 'list', ordered, start: Number(item[1] ?? 1), items: [] };
+        open = { type: 'list', ordered, numbers: [], items: [] };
         blocks.push(open);
+      }
+      if (ordered) {
+        // 태스크 번호는 건너뛸 수 있어 적힌 대로 보여 준다. 1만 되풀이한 목록은 차례로 센다.
+        const number = Number(item[1]);
+        const last = open.numbers.at(-1);
+        open.numbers.push(number === 1 && last !== undefined ? last + 1 : number);
       }
       const done = /^\[([ xX])\]\s+(.*)$/.exec(item[2]);
       const text = done ? `${done[1] === ' ' ? '☐' : '☑'} ${done[2]}` : item[2];

@@ -16,6 +16,7 @@ export const GOAL_ID = '2027-01-04-empty-closet';
 export function step(id: number, extra: Partial<StepInput> = {}): StepInput {
   return {
     id,
+    owner: 'me',
     title: `옷장 ${id}번 칸 비우기`,
     group: 'first',
     waitsFor: [],
@@ -27,7 +28,6 @@ export function step(id: number, extra: Partial<StepInput> = {}): StepInput {
 /** 저장된 태스크 */
 export const saved = (id: number, extra: Partial<Step> = {}): Step => ({
   ...step(id),
-  owner: 'me',
   done: false,
   ...extra,
 });

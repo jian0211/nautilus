@@ -41,7 +41,7 @@ export function replaceSteps(goal: Goal, input: StepsInput, drafts = NONE): Goal
   const steps = input.steps.map((step): Step => {
     const old = current.get(step.id);
     if (!old) {
-      if (step.id > goal.lastStepId) return { ...step, owner: 'me', done: false };
+      if (step.id > goal.lastStepId) return { ...step, done: false };
       throw new NoteError(
         'INVALID_INPUT',
         `새 태스크 id는 ${goal.lastStepId + 1}부터 쓸 수 있습니다 (받은 값: ${step.id}).`,
@@ -58,8 +58,8 @@ export function replaceSteps(goal: Goal, input: StepsInput, drafts = NONE): Goal
         `${step.id}번은 이미 시작했거나 결과가 있어 제목과 완료 목표를 바꿀 수 없습니다. 다른 일이면 새 번호를 쓰고 ${step.id}번은 dropStepIds에 넣으세요.`,
       );
     }
-    const { owner, makes, checkFor, runsIn, startedAt, stoppedAt, result } = old;
-    return { ...step, owner, makes, checkFor, runsIn, startedAt, stoppedAt, result, done: false };
+    const { startedAt, stoppedAt, result } = old;
+    return { ...step, startedAt, stoppedAt, result, done: false };
   });
   const dropped = new Set(input.dropStepIds);
   const missing = goal.steps.filter((s) => touched(s) && !ids.includes(s.id) && !dropped.has(s.id));
@@ -137,7 +137,10 @@ export function finishStep(
 ): Goal {
   requireActiveGoal(goal);
   const step = findStep(goal, input.stepId);
-  const { summary, where, handOff } = input;
+  const { summary, handOff } = input;
+  // 이 앱에 저장한 파일은 file에 적는다. 없는 파일을 위치로 적어 끝내지 못하게 먼저 뺀다.
+  const own = [`steps/${step.id}.md`, `goals/${goal.id}/steps/${step.id}.md`];
+  const where = input.where && own.includes(input.where) ? undefined : input.where;
   if (step.owner === 'ai' && step.runsIn === 'here' && !file && !where) {
     throw new NoteError(
       'NO_FILE',
@@ -165,14 +168,29 @@ const replaceStep = (goal: Goal, step: Step): Goal => ({
   steps: goal.steps.map((s) => (s.id === step.id ? step : s)),
 });
 
+/** 지금 이 태스크를 하며 지킬 것. 긴 스킬보다 하는 순간에 들은 말을 잘 지킨다. */
+export function howToWork(step: Step): string {
+  if (step.owner === 'me') {
+    return '사용자가 하는 태스크입니다. 정하거나 해내는 것은 사용자가 하고, aiFirst에 적은 만큼 거드세요. 적힌 것이 없으면 질문이나 예시로 거듭니다.';
+  }
+  if (step.runsIn === 'elsewhere') {
+    return '여기서 만들지 마세요. 코드나 파일 내용을 쓰지 말고, 여기서는 할 수 없다고 말한 뒤 다른 AI 도구에 그대로 붙여 넣을 지시문만 주세요. 지시문은 저장하지 않습니다. 지시문에는 목표, 앞 태스크에서 정한 것, 만들 것(makes), 지킬 조건, 완료 목표(doneWhen)를 담습니다. 결과가 나오면 알려 달라고 하세요.';
+  }
+  return 'hasDraft가 true면 새로 만들지 말고 read_step_file로 읽어 이어 고치세요. 앞 태스크의 result를 이어받고, result.file이 있으면 본문도 읽으세요. 정해진 것을 다시 묻지 않습니다. makes에 적은 만큼 만들어 save_step_file로 저장하세요.';
+}
+
 function sameContent(old: Step, step: StepInput): boolean {
   return (
     old.title === step.title &&
+    old.owner === step.owner &&
     old.group === step.group &&
     old.doneWhen === step.doneWhen &&
     old.why === step.why &&
     old.aiFirst === step.aiFirst &&
     old.myPart === step.myPart &&
+    old.makes === step.makes &&
+    old.checkFor === step.checkFor &&
+    old.runsIn === step.runsIn &&
     [...old.waitsFor].sort().join() === [...step.waitsFor].sort().join()
   );
 }

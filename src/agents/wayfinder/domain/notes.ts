@@ -105,8 +105,33 @@ const stepPlan = {
   why: text.optional(),
   aiFirst: text.optional(),
   myPart: text.optional(),
+  makes: text.optional(),
+  checkFor: text.optional(),
+  runsIn: z.enum(['here', 'elsewhere']).optional(),
 };
-export const stepInputSchema = z.object(stepPlan);
+const owner = z.enum(['me', 'ai']);
+export const stepInputSchema = z.object({ ...stepPlan, owner }).superRefine((step, ctx) => {
+  const [needed, foreign] =
+    step.owner === 'ai'
+      ? ([
+          ['makes', 'checkFor', 'runsIn'],
+          ['aiFirst', 'myPart'],
+        ] as const)
+      : ([[], ['makes', 'checkFor', 'runsIn']] as const);
+  for (const key of needed) {
+    if (!step[key])
+      ctx.addIssue({ code: 'custom', path: [key], message: 'AI 태스크에 필요합니다.' });
+  }
+  for (const key of foreign) {
+    if (step[key]) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [key],
+        message: `owner가 ${step.owner}이면 쓰지 않습니다.`,
+      });
+    }
+  }
+});
 export type StepInput = z.infer<typeof stepInputSchema>;
 
 const resultContent = {
@@ -117,10 +142,7 @@ const resultContent = {
 export const stepSchema = z.object({
   ...stepPlan,
   /** 1판의 태스크는 모두 사용자가 하는 일이었다. */
-  owner: z.enum(['me', 'ai']).default('me'),
-  makes: text.optional(),
-  checkFor: text.optional(),
-  runsIn: z.enum(['here', 'elsewhere']).optional(),
+  owner: owner.default('me'),
   /** 1판에만 있던 예상 시간. 새로 쓰지 않고 보여 주지도 않는다. */
   minutes: z.number().int().optional(),
   startedAt: z.iso.datetime().optional(),

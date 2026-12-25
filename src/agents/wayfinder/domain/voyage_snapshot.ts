@@ -7,10 +7,14 @@ import {
   pendingProposal,
 } from './improvements.js';
 import type { Direction, Goal, GoalResult, Retro, Step } from './notes.js';
-import { nextSteps, withoutMinutes } from './steps.js';
+import { howToWork, nextSteps, withoutMinutes } from './steps.js';
 
 /** 저장해 둔 초안이 있으면 새 대화가 모르고 덮어쓰지 않게 알린다. */
-export type OpenStep = Omit<Step, 'minutes'> & { hasDraft: boolean };
+export type OpenStep = Omit<Step, 'minutes'> & {
+  hasDraft: boolean;
+  /** AI 태스크를 어디서 어떻게 하는지. 하겠다고 말하기 전에 알아야 한다. */
+  now?: string;
+};
 
 export type StageHint = 'find' | 'sharpen' | 'map' | 'work' | 'learn';
 
@@ -99,6 +103,7 @@ export function buildSnapshot(
   const open = (step: Step): OpenStep => ({
     ...withoutMinutes(step),
     hasDraft: notes.drafts?.includes(step.id) ?? false,
+    now: step.owner === 'ai' ? howToWork(step) : undefined,
   });
 
   return {
