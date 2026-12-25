@@ -12,11 +12,13 @@ import { saveGoalTool } from './save_goal.js';
 import { saveRetroTool } from './save_retro.js';
 import { saveStepFileTool } from './save_step_file.js';
 import { saveStepsTool } from './save_steps.js';
+import { suggestThreeTool } from './suggest_three.js';
 import { updateGoalTool } from './update_goal.js';
 import type { Tool } from './tool.js';
 
 export const wayfinderTools: readonly Tool[] = [
   loadSkillTool,
+  suggestThreeTool,
   saveDirectionTool,
   saveGoalTool,
   saveStepsTool,

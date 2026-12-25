@@ -129,5 +129,8 @@ const verdicts = await runSession(session, async (storage, record) => {
 for (const v of verdicts)
   console.log(`${v.passed ? '통과' : '실패'} ${v.criterion} | ${v.evidence}`);
 console.log(`점수 ${verdicts.filter((v) => v.passed).length}/${verdicts.length}`);
-const out = path.join(os.tmpdir(), `wayfinder-talk-${persona.id}-${Date.now()}.json`);
+const out = path.join(
+  os.tmpdir(),
+  `wayfinder-talk-${persona.id}-${Date.now()}-${process.pid}.json`,
+);
 await fs.writeFile(out, JSON.stringify({ model: config.model, prompts, verdicts }, null, 2));
